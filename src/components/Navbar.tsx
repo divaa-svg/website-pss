@@ -118,7 +118,7 @@ export default function Navbar({
               <i className="fas fa-bars text-xs"></i>
             </button>
 
-            <nav className="flex items-center gap-x-2.5 sm:gap-x-5 overflow-x-auto no-scrollbar font-heading tracking-wider uppercase text-[9.5px] sm:text-xs py-0.5">
+            <nav className="flex items-center gap-x-2.5 sm:gap-x-5 overflow-x-auto font-heading tracking-wider uppercase text-[9.5px] sm:text-xs py-0.5">
               {navItems.map((item) => (
                 <button
                   type="button"
@@ -159,25 +159,25 @@ export default function Navbar({
         <div className="max-w-6xl mx-auto px-2.5 sm:px-4 flex flex-row items-center justify-between gap-2 sm:gap-4">
           <div
             onClick={() => onNavigate('dashboard')}
-            className="flex flex-row items-center text-left gap-2 sm:gap-3.5 cursor-pointer group min-w-0 flex-1"
+            className="flex flex-row items-center text-left gap-2 sm:gap-3.5 cursor-pointer group shrink-0"
           >
             <img
               src="/assets/logo-pss.png"
               alt="Logo PSS"
               className="w-10 h-10 sm:w-16 md:w-20 sm:h-16 md:h-20 object-contain rounded-full border-2 border-sky-500 shadow-lg shrink-0"
             />
-            <div className="min-w-0">
-              <span className="block text-[7.5px] sm:text-[10px] md:text-xs font-bold tracking-wider sm:tracking-widest text-sky-400 uppercase leading-none mb-0.5">
+            <div>
+              <span className="block text-[7.5px] sm:text-[10px] md:text-xs font-bold tracking-wider sm:tracking-widest text-sky-400 uppercase leading-none mb-0.5 whitespace-nowrap">
                 Official Portal
               </span>
-              <h1 className="text-[10.5px] sm:text-base md:text-2xl font-extrabold tracking-tight sm:tracking-wider uppercase leading-tight">
-                <span className="shimmer-text">PACITAN SPELEOLOGY</span> <br />
-                <span className="text-yellow-400">SOCIETY</span>
+              <h1 className="text-[10px] sm:text-base md:text-2xl font-extrabold tracking-tight sm:tracking-wider uppercase leading-tight">
+                <span className="shimmer-text whitespace-nowrap block">PACITAN SPELEOLOGY</span>
+                <span className="text-yellow-400 whitespace-nowrap block">SOCIETY</span>
               </h1>
             </div>
           </div>
 
-          <div className="flex w-[44%] sm:w-[48%] lg:w-[50%] max-w-[34rem] h-14 sm:h-24 md:h-28 overflow-hidden relative rounded-xl shrink-0">
+          <div className="flex w-[42%] sm:w-[48%] lg:w-[50%] max-w-[34rem] h-14 sm:h-24 md:h-28 overflow-hidden relative rounded-xl shrink-0">
             <div className="grid grid-cols-4 gap-0.5 sm:gap-1.5 w-full h-full banner-slanted rounded-xl overflow-hidden p-0.5 bg-slate-950/60">
               {slots.map((slot, idx) => (
                 <div key={idx} className="w-full h-full overflow-hidden bg-slate-950 rounded-md">
@@ -198,8 +198,8 @@ export default function Navbar({
         </div>
       </div>
 
-      <div className="bg-slate-800 text-slate-300 text-[9px] sm:text-[10px] font-heading tracking-wider uppercase border-b border-slate-700">
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-4 py-2 sm:py-2.5 flex flex-nowrap items-center justify-start sm:justify-center gap-2 sm:gap-3.5 overflow-x-auto">
+      <div className="bg-slate-800 text-slate-300 text-[8.5px] sm:text-[10px] font-heading tracking-wider uppercase border-b border-slate-700">
+        <div className="max-w-6xl mx-auto px-2 sm:px-4 py-2 sm:py-2.5 flex flex-nowrap items-center justify-start sm:justify-center gap-1.5 sm:gap-3.5 overflow-x-auto">
           <span className="text-sky-400 font-bold shrink-0 whitespace-nowrap">
             <i className="fas fa-compass mr-1"></i> BIDANG FOKUS:
           </span>
