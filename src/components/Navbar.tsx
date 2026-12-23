@@ -105,25 +105,30 @@ export default function Navbar({
 
   return (
     <header id="app-header" className="w-full overflow-x-clip">
+      {/* Top Bar */}
       <div className="bg-slate-950 text-slate-300 text-xs border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 flex flex-col sm:flex-row justify-between items-center gap-2 py-2.5">
-          <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto justify-center sm:justify-start">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 flex flex-col sm:flex-row items-center justify-between gap-2 py-2.5">
+          <div className="flex items-center gap-2.5 sm:gap-4 w-full sm:w-auto justify-start min-w-0">
             <button
               type="button"
               onClick={onOpenDrawer}
-              aria-label="Buka menu lainnya"
-              title="Menu Lainnya (Buku Tamu, Mitra, Srawung)"
-              className="w-7 h-7 flex items-center justify-center border border-slate-700 bg-slate-900 text-yellow-400 hover:bg-yellow-400 hover:text-slate-950 transition shrink-0"
+              aria-label="Buka menu navigasi dan lainnya"
+              title="Menu Navigasi & Lainnya"
+              className="w-8 h-8 flex items-center justify-center rounded border border-slate-700 bg-slate-900 text-yellow-400 hover:bg-yellow-400 hover:text-slate-950 transition shrink-0"
             >
               <i className="fas fa-bars text-xs"></i>
+              <span className="sr-only">Menu</span>
             </button>
 
-            <nav className="flex flex-wrap justify-center sm:justify-start gap-x-3 sm:gap-x-5 gap-y-1 font-heading tracking-wider uppercase text-[10px] sm:text-xs">
+            <nav className="flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-1 font-heading tracking-wider uppercase text-[10px] sm:text-xs">
               {navItems.map((item) => (
                 <button
+                  type="button"
                   key={item.key}
                   onClick={() => onNavigate(item.key)}
-                  className={`nav-link hover:text-yellow-400 pb-0.5 whitespace-nowrap transition ${activePage === item.key ? 'active' : ''}`}
+                  className={`nav-link hover:text-yellow-400 pb-0.5 whitespace-nowrap shrink-0 transition ${
+                    activePage === item.key ? 'active' : ''
+                  }`}
                 >
                   {item.label}
                 </button>
@@ -131,19 +136,21 @@ export default function Navbar({
             </nav>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 text-slate-400 text-[10px] sm:text-xs">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 w-full sm:w-auto text-slate-400 text-[11px] sm:text-xs shrink-0">
             <a
               href={pssData.info.instagramUrl}
               target="_blank"
               rel="noreferrer"
-              className="hover:text-yellow-400 whitespace-nowrap transition"
+              className="hover:text-yellow-400 whitespace-nowrap transition truncate"
             >
               <i className="fab fa-instagram text-yellow-400 mr-1"></i> @{pssData.info.instagram}
             </a>
             <button
+              type="button"
               onClick={onToggleTheme}
-              className="bg-slate-800 hover:bg-slate-700 text-yellow-400 px-2.5 py-1 rounded transition"
+              className="bg-slate-800 hover:bg-slate-700 text-yellow-400 w-7 h-7 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1 flex items-center justify-center rounded transition shrink-0"
               title="Ganti Tema Terang/Gelap"
+              aria-label="Ganti Tema Terang/Gelap"
             >
               <i className={`fas ${isDark ? 'fa-sun' : 'fa-moon'}`}></i>
             </button>
@@ -151,30 +158,32 @@ export default function Navbar({
         </div>
       </div>
 
+      {/* Brand & Photo Strip */}
       <div className="bg-slate-900 text-white py-3.5 sm:py-5 border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-4 flex flex-row items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 sm:gap-4">
           <div
             onClick={() => onNavigate('dashboard')}
-            className="flex flex-row items-center text-left gap-2 sm:gap-3.5 cursor-pointer group min-w-0 shrink-0"
+            className="flex items-center text-left gap-3 sm:gap-3.5 cursor-pointer group min-w-0"
           >
             <img
               src="/assets/logo-pss.png"
               alt="Logo PSS"
-              className="w-10 h-10 sm:w-16 md:w-20 sm:h-16 md:h-20 object-contain rounded-full border-2 border-sky-500 shadow-lg shrink-0"
+              className="w-12 h-12 sm:w-16 md:w-20 sm:h-16 md:h-20 object-contain rounded-full border-2 border-sky-500 shadow-lg shrink-0"
             />
             <div className="min-w-0">
-              <span className="block text-[8px] sm:text-[10px] md:text-xs font-bold tracking-wider sm:tracking-widest text-sky-400 uppercase leading-none mb-0.5">
+              <span className="block text-[9px] sm:text-[10px] md:text-xs font-bold tracking-wider sm:tracking-widest text-sky-400 uppercase leading-none mb-1">
                 Official Portal
               </span>
-              <h1 className="text-[11px] sm:text-base md:text-2xl font-extrabold tracking-tight sm:tracking-wider uppercase leading-tight">
-                <span className="shimmer-text">PACITAN SPELEOLOGY</span> <br />
+              <h1 className="text-sm sm:text-lg md:text-2xl font-extrabold tracking-tight sm:tracking-wider uppercase leading-tight">
+                <span className="shimmer-text">PACITAN SPELEOLOGY</span>{' '}
+                <br className="hidden sm:inline" />
                 <span className="text-yellow-400">SOCIETY</span>
               </h1>
             </div>
           </div>
 
-          <div className="flex w-[46%] sm:w-[48%] lg:w-[50%] max-w-[34rem] h-14 sm:h-24 md:h-28 overflow-hidden relative rounded-xl shrink-0">
-            <div className="grid grid-cols-4 gap-0.5 sm:gap-1.5 w-full h-full banner-slanted rounded-xl overflow-hidden p-0.5 bg-slate-950/60">
+          <div className="w-full lg:w-[50%] max-w-[34rem] self-center lg:self-auto h-16 sm:h-24 md:h-28 overflow-hidden relative rounded-xl shrink-0">
+            <div className="grid grid-cols-4 gap-1 sm:gap-1.5 w-full h-full banner-slanted rounded-xl overflow-hidden p-0.5 bg-slate-950/60">
               {slots.map((slot, idx) => (
                 <div key={idx} className="w-full h-full overflow-hidden bg-slate-950 rounded-md">
                   <img
@@ -194,8 +203,9 @@ export default function Navbar({
         </div>
       </div>
 
+      {/* Focus Areas */}
       <div className="bg-slate-800 text-slate-300 text-[9px] sm:text-[10px] font-heading tracking-wider uppercase border-b border-slate-700">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 flex flex-nowrap items-center justify-center gap-2 sm:gap-3.5 overflow-x-auto">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 flex flex-nowrap items-center justify-start lg:justify-center gap-2 sm:gap-3.5 overflow-x-auto">
           <span className="text-sky-400 font-bold shrink-0 whitespace-nowrap">
             <i className="fas fa-compass mr-1"></i> BIDANG FOKUS:
           </span>
