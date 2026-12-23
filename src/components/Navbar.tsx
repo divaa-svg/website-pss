@@ -198,8 +198,9 @@ export default function Navbar({
         </div>
       </div>
 
-      <div className="bg-slate-800 text-slate-300 text-[8.5px] sm:text-[10px] font-heading tracking-wider uppercase border-b border-slate-700">
-        <div className="max-w-6xl mx-auto px-2 sm:px-4 py-2 sm:py-2.5 flex flex-nowrap items-center justify-start sm:justify-center gap-1.5 sm:gap-3.5 overflow-x-auto">
+      {/* Focus Areas */}
+      <div className="bg-slate-800 text-slate-300 text-[8px] sm:text-[10px] font-heading tracking-wider uppercase border-b border-slate-700">
+        <div className="max-w-6xl mx-auto px-2 sm:px-4 py-2 sm:py-2.5 flex flex-nowrap items-center justify-start gap-1 sm:gap-3.5 overflow-x-auto">
           <span className="text-sky-400 font-bold shrink-0 whitespace-nowrap">
             <i className="fas fa-compass mr-1"></i> BIDANG FOKUS:
           </span>
