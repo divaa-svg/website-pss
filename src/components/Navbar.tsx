@@ -1,0 +1,215 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { pssData } from '@/data/pssData';
+
+export type PageType =
+  | 'dashboard'
+  | 'sejarah'
+  | 'struktur'
+  | 'dokumentasi'
+  | 'berita'
+  | 'bukutamu'
+  | 'mitra'
+  | 'srawung';
+
+export interface BannerSlotConfig {
+  url: string;
+  scale: number;
+  posX: number;
+  posY: number;
+}
+
+export const DEFAULT_BANNER_SLOTS: BannerSlotConfig[] = [
+  { url: '/assets/01.jpeg', scale: 1, posX: 50, posY: 20 },
+  { url: '/assets/02.jpeg', scale: 1, posX: 50, posY: 20 },
+  { url: '/assets/03.jpeg', scale: 1, posX: 50, posY: 20 },
+  { url: '/assets/04.jpeg', scale: 1, posX: 50, posY: 20 },
+];
+
+export function normalizeBannerSlots(raw: unknown): BannerSlotConfig[] {
+  let parsed: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      parsed = null;
+    }
+  }
+  if (!Array.isArray(parsed)) return DEFAULT_BANNER_SLOTS;
+
+  return DEFAULT_BANNER_SLOTS.map((fallback, idx) => {
+    const item = parsed[idx] as Partial<BannerSlotConfig> | undefined;
+    if (!item || typeof item !== 'object') return fallback;
+    return {
+      url: typeof item.url === 'string' && item.url.trim() ? item.url.trim() : fallback.url,
+      scale: typeof item.scale === 'number' && !Number.isNaN(item.scale) ? Math.min(3, Math.max(1, item.scale)) : fallback.scale,
+      posX: typeof item.posX === 'number' && !Number.isNaN(item.posX) ? Math.min(100, Math.max(0, item.posX)) : fallback.posX,
+      posY: typeof item.posY === 'number' && !Number.isNaN(item.posY) ? Math.min(100, Math.max(0, item.posY)) : fallback.posY,
+    };
+  });
+}
+
+interface NavbarProps {
+  activePage: PageType;
+  onNavigate: (page: PageType) => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
+  onOpenDrawer: () => void;
+  bannerSlots?: BannerSlotConfig[];
+}
+
+export default function Navbar({
+  activePage,
+  onNavigate,
+  isDark,
+  onToggleTheme,
+  onOpenDrawer,
+  bannerSlots,
+}: NavbarProps) {
+  const [slots, setSlots] = useState<BannerSlotConfig[]>(bannerSlots || DEFAULT_BANNER_SLOTS);
+
+  useEffect(() => {
+    if (bannerSlots && bannerSlots.length > 0) {
+      setSlots(normalizeBannerSlots(bannerSlots));
+    }
+  }, [bannerSlots]);
+
+  useEffect(() => {
+    if (bannerSlots && bannerSlots.length > 0) return;
+
+    let active = true;
+    supabase
+      .from('pengaturan_banner')
+      .select('items')
+      .eq('id', 1)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data?.items) return;
+        setSlots(normalizeBannerSlots(data.items));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [bannerSlots]);
+
+  const navItems: { key: PageType; label: string }[] = [
+    { key: 'dashboard', label: 'Dashboard' },
+    { key: 'sejarah', label: 'Sejarah' },
+    { key: 'struktur', label: 'Struktur Organisasi' },
+    { key: 'dokumentasi', label: 'Dokumentasi' },
+    { key: 'berita', label: 'Berita' },
+  ];
+
+  return (
+    <header id="app-header" className="w-full overflow-x-clip">
+      <div className="bg-slate-950 text-slate-300 text-xs border-b border-slate-800">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 flex flex-col sm:flex-row justify-between items-center gap-2 py-2.5">
+          <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto justify-center sm:justify-start">
+            <button
+              type="button"
+              onClick={onOpenDrawer}
+              aria-label="Buka menu lainnya"
+              title="Menu Lainnya (Buku Tamu, Mitra, Srawung)"
+              className="w-7 h-7 flex items-center justify-center border border-slate-700 bg-slate-900 text-yellow-400 hover:bg-yellow-400 hover:text-slate-950 transition shrink-0"
+            >
+              <i className="fas fa-bars text-xs"></i>
+            </button>
+
+            <nav className="flex flex-wrap justify-center sm:justify-start gap-x-3 sm:gap-x-5 gap-y-1 font-heading tracking-wider uppercase text-[10px] sm:text-xs">
+              {navItems.map((item) => (
+                <button
+                  key={item.key}
+                  onClick={() => onNavigate(item.key)}
+                  className={`nav-link hover:text-yellow-400 pb-0.5 whitespace-nowrap transition ${activePage === item.key ? 'active' : ''}`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 text-slate-400 text-[10px] sm:text-xs">
+            <a
+              href={pssData.info.instagramUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-yellow-400 whitespace-nowrap transition"
+            >
+              <i className="fab fa-instagram text-yellow-400 mr-1"></i> @{pssData.info.instagram}
+            </a>
+            <button
+              onClick={onToggleTheme}
+              className="bg-slate-800 hover:bg-slate-700 text-yellow-400 px-2.5 py-1 rounded transition"
+              title="Ganti Tema Terang/Gelap"
+            >
+              <i className={`fas ${isDark ? 'fa-sun' : 'fa-moon'}`}></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-slate-900 text-white py-3.5 sm:py-5 border-b border-slate-800">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-4 flex flex-row items-center justify-between gap-2 sm:gap-4">
+          <div
+            onClick={() => onNavigate('dashboard')}
+            className="flex flex-row items-center text-left gap-2 sm:gap-3.5 cursor-pointer group min-w-0 shrink-0"
+          >
+            <img
+              src="/assets/logo-pss.png"
+              alt="Logo PSS"
+              className="w-10 h-10 sm:w-16 md:w-20 sm:h-16 md:h-20 object-contain rounded-full border-2 border-sky-500 shadow-lg shrink-0"
+            />
+            <div className="min-w-0">
+              <span className="block text-[8px] sm:text-[10px] md:text-xs font-bold tracking-wider sm:tracking-widest text-sky-400 uppercase leading-none mb-0.5">
+                Official Portal
+              </span>
+              <h1 className="text-[11px] sm:text-base md:text-2xl font-extrabold tracking-tight sm:tracking-wider uppercase leading-tight">
+                <span className="shimmer-text">PACITAN SPELEOLOGY</span> <br />
+                <span className="text-yellow-400">SOCIETY</span>
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex w-[46%] sm:w-[48%] lg:w-[50%] max-w-[34rem] h-14 sm:h-24 md:h-28 overflow-hidden relative rounded-xl shrink-0">
+            <div className="grid grid-cols-4 gap-0.5 sm:gap-1.5 w-full h-full banner-slanted rounded-xl overflow-hidden p-0.5 bg-slate-950/60">
+              {slots.map((slot, idx) => (
+                <div key={idx} className="w-full h-full overflow-hidden bg-slate-950 rounded-md">
+                  <img
+                    src={slot.url}
+                    alt={`Dokumentasi PSS ${idx + 1}`}
+                    style={{
+                      objectPosition: `${slot.posX}% ${slot.posY}%`,
+                      transform: `scale(${slot.scale})`,
+                      transformOrigin: `${slot.posX}% ${slot.posY}%`,
+                    }}
+                    className="w-full h-full object-cover transition-transform duration-200"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-slate-800 text-slate-300 text-[9px] sm:text-[10px] font-heading tracking-wider uppercase border-b border-slate-700">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 flex flex-nowrap items-center justify-center gap-2 sm:gap-3.5 overflow-x-auto">
+          <span className="text-sky-400 font-bold shrink-0 whitespace-nowrap">
+            <i className="fas fa-compass mr-1"></i> BIDANG FOKUS:
+          </span>
+          <span className="whitespace-nowrap shrink-0">Single Rope Technique (SRT)</span>
+          <span className="shrink-0">•</span>
+          <span className="whitespace-nowrap shrink-0">Cave Mapping &amp; Survey</span>
+          <span className="shrink-0">•</span>
+          <span className="whitespace-nowrap shrink-0">Karst Conservation</span>
+          <span className="shrink-0">•</span>
+          <span className="text-yellow-400 font-semibold whitespace-nowrap shrink-0">Vertical Rescue</span>
+          <span className="shrink-0">•</span>
+          <span className="whitespace-nowrap shrink-0">Biospeleology</span>
+        </div>
+      </div>
+    </header>
+  );
+}
