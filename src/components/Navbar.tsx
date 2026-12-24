@@ -105,20 +105,21 @@ export default function Navbar({
 
   return (
     <header id="app-header" className="w-full overflow-x-hidden">
+      {/* Top Bar */}
       <div className="bg-slate-950 text-slate-300 text-xs border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-4 flex flex-wrap sm:flex-row justify-between items-center gap-1.5 sm:gap-2 py-2">
-          <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto justify-start min-w-0">
+        <div className="max-w-6xl mx-auto px-2 sm:px-4 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-1.5 sm:gap-2 py-1.5 sm:py-2">
+          <div className="flex items-center gap-1.5 sm:gap-4 w-full sm:w-auto min-w-0">
             <button
               type="button"
               onClick={onOpenDrawer}
               aria-label="Buka menu lainnya"
               title="Menu Lainnya (Buku Tamu, Mitra, Srawung)"
-              className="w-7 h-7 flex items-center justify-center border border-slate-700 bg-slate-900 text-yellow-400 hover:bg-yellow-400 hover:text-slate-950 transition shrink-0"
+              className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center border border-slate-700 bg-slate-900 text-yellow-400 hover:bg-yellow-400 hover:text-slate-950 transition shrink-0"
             >
-              <i className="fas fa-bars text-xs"></i>
+              <i className="fas fa-bars text-[10px] sm:text-xs"></i>
             </button>
 
-            <nav className="flex items-center gap-x-2.5 sm:gap-x-5 overflow-x-auto font-heading tracking-wider uppercase text-[9.5px] sm:text-xs py-0.5">
+            <nav className="flex items-center justify-between sm:justify-start flex-1 sm:flex-none gap-x-1.5 sm:gap-x-5 overflow-x-auto font-heading tracking-tight sm:tracking-wider uppercase text-[8px] sm:text-xs py-0.5 min-w-0">
               {navItems.map((item) => (
                 <button
                   type="button"
@@ -134,27 +135,28 @@ export default function Navbar({
             </nav>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-4 w-full sm:w-auto text-slate-400 text-[9.5px] sm:text-xs">
+          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-4 w-full sm:w-auto text-slate-400 text-[9px] sm:text-xs border-t border-slate-800/80 sm:border-t-0 pt-1 sm:pt-0">
             <a
               href={pssData.info.instagramUrl}
               target="_blank"
               rel="noreferrer"
-              className="hover:text-yellow-400 whitespace-nowrap transition truncate max-w-[75vw] sm:max-w-none"
+              className="hover:text-yellow-400 whitespace-nowrap transition truncate"
             >
               <i className="fab fa-instagram text-yellow-400 mr-1"></i> @{pssData.info.instagram}
             </a>
             <button
               type="button"
               onClick={onToggleTheme}
-              className="bg-slate-800 hover:bg-slate-700 text-yellow-400 px-2 sm:px-2.5 py-1 rounded transition shrink-0"
+              className="bg-slate-800 hover:bg-slate-700 text-yellow-400 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded transition shrink-0"
               title="Ganti Tema Terang/Gelap"
             >
-              <i className={`fas ${isDark ? 'fa-sun' : 'fa-moon'}`}></i>
+              <i className={`fas ${isDark ? 'fa-sun' : 'fa-moon'} text-[10px] sm:text-xs`}></i>
             </button>
           </div>
         </div>
       </div>
 
+      {/* Header Banner */}
       <div className="bg-slate-900 text-white py-3 sm:py-5 border-b border-slate-800">
         <div className="max-w-6xl mx-auto px-2.5 sm:px-4 flex flex-row items-center justify-between gap-2 sm:gap-4">
           <div
