@@ -1,15 +1,10 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Pacitan Speleology Society (PSS)',
   description:
     'Organisasi penelusuran gua, pendataan, pemetaan, riset ilmiah, Vertical Rescue, dan konservasi kawasan karst di Kabupaten Pacitan, Jawa Timur.',
-};
-
-export const viewport: Viewport = {
-  width: 1024,
-  initialScale: 0.35,
 };
 
 export default function RootLayout({
