@@ -23,6 +23,12 @@ h1, h2, h3, h4, .font-heading {
   border-bottom: 2px solid #facc15;
 }
 
+.text-justify-clean {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
+
 .fade-in {
   animation: fadeIn 0.35s ease-in-out;
 }

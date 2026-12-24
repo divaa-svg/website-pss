@@ -5,6 +5,11 @@ export const metadata: Metadata = {
   title: 'Pacitan Speleology Society (PSS)',
   description:
     'Organisasi penelusuran gua, pendataan, pemetaan, riset ilmiah, Vertical Rescue, dan konservasi kawasan karst di Kabupaten Pacitan, Jawa Timur.',
+  icons: {
+    icon: '/assets/logo-pss.png',
+    shortcut: '/assets/logo-pss.png',
+    apple: '/assets/logo-pss.png',
+  },
 };
 
 export default function RootLayout({
