@@ -102,50 +102,7 @@ export const pssData = {
     }
   ],
 
-  berita: [
-    {
-      id: 1,
-      kategori: "PEMUTARAN FILM & EKSPEDISI",
-      tanggal: "Jumat, 27 November | 19.30 WIB",
-      judul: "Pemutaran Film Dokumenter Ekspedisi -246: Menjelajah Luweng Ombo",
-      ringkasan: "Pacitan Speleology Society (PSS) menggelar pemutaran film dokumenter '-246' di Gua Tabuhan, Punung, Pacitan. Film ini mengisahkan perjalanan Ekspedisi Gahvara Yava dalam menaklukkan Luweng Ombo, gua vertikal terdalam di Pulau Jawa.",
-      isiLengkap: `<p class="mb-4"><strong>Pacitan Speleology Society (PSS)</strong> mengajak seluruh penggiat alam bebas, akademisi, dan masyarakat umum untuk hadir dalam acara pemutaran film dokumenter spektakuler berjudul <strong>"-246"</strong>.</p>
-      <div class="bg-slate-100 border-l-4 border-sky-600 p-4 mb-4 text-xs space-y-1.5 text-slate-800">
-        <div><strong>Hari / Tanggal:</strong> Jumat, 27 November</div>
-        <div><strong>Waktu:</strong> 19.30 WIB – Selesai</div>
-        <div><strong>Lokasi:</strong> Kawasan Wisata Gua Tabuhan, Punung, Pacitan</div>
-      </div>
-      <p class="mb-4">Film dokumenter <strong>"-246"</strong> merupakan catatan visual dari <strong>Ekspedisi Gahvara Yava</strong> saat melakukan penelusuran dan pemetaan di <strong>Luweng Ombo</strong>, yang terletak di kawasan Karst Gunungsewu, Pacitan.</p>`,
-      gambar: "/assets/04.jpeg",
-      penulis: "Divisi Media & Publikasi PSS",
-      komentar: [
-        { nama: "Rian Hidayat", isi: "Acara yang sangat menginspirasi! Kapan ada pemutaran film ekspedisi lanjutan di Pacitan?" },
-        { nama: "Siti Aminah", isi: "Keren banget dokumentasinya, sukses terus untuk PSS!" }
-      ]
-    },
-    {
-      id: 2,
-      kategori: "AGENDA / DIKLAT",
-      tanggal: "15 November 2026",
-      judul: "Diklat Dasar Speleologi & Teknik SRT Angkatan VIII PSS",
-      ringkasan: "Pacitan Speleology Society kembali membuka pendaftaran pendidikan dan latihan dasar bagi calon penelusur gua muda untuk menguasai teknik tali tunggal dan etika penelusuran.",
-      isiLengkap: "Pacitan memiliki lebih dari seribu gua alami yang menyimpan keindahan sekaligus risiko tinggi. Melalui Diklat Dasar ini, peserta akan dibekali materi pengenalan kawasan karst, manajemen perjalanan, Single Rope Technique (SRT), hingga pertolongan pertama dan Vertical Rescue.",
-      gambar: "https://images.unsplash.com/photo-1504386106331-3e4e71712b38?w=800&q=80",
-      penulis: "Divisi Diklat PSS",
-      komentar: []
-    },
-    {
-      id: 3,
-      kategori: "EKSPEDISI & PEMETAAN",
-      tanggal: "02 Oktober 2026",
-      judul: "Ekspedisi Pemetaan Gua & Sistem Sungai Bawah Tanah Punung",
-      ringkasan: "Tim eksplorasi PSS melakukan survei dan pendataan lorong-lorong gua di kawasan Punung untuk memperbarui basis data hidrologi karst Pacitan.",
-      isiLengkap: "Tim lapangan bekerja di kedalaman gua vertikal untuk mendokumentasikan jalur air bawah tanah. Hasil survei menjadi bagian penting dari pendataan lebih dari 1.000 gua di wilayah Kabupaten Pacitan.",
-      gambar: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&q=80",
-      penulis: "Tim Lapangan PSS",
-      komentar: []
-    }
-  ] as BeritaItem[],
+  berita: [] as BeritaItem[],
 
   bukuTamu: [
     {
