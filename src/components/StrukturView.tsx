@@ -124,8 +124,7 @@ function OrgHorizontalCard({
       ? 'opacity-0 translate-y-1 sm:translate-y-0 sm:translate-x-2'
       : 'opacity-0 translate-y-1 sm:translate-y-0 sm:-translate-x-2';
 
-  const shownTransformClass =
-    'opacity-100 translate-y-0 sm:translate-x-0';
+  const shownTransformClass = 'opacity-100 translate-y-0 sm:translate-x-0';
 
   return (
     <div
@@ -166,7 +165,7 @@ function OrgHorizontalCard({
               aria-label="Tutup"
               className="text-slate-400 hover:text-white text-xs leading-none px-1"
             >
-              ×
+              &times;
             </button>
           </div>
 
@@ -190,6 +189,15 @@ function OrgHorizontalCard({
       )}
     </div>
   );
+}
+
+function cocokJabatan(person: PengurusWithIg, target: 'penasihat' | 'ketua_umum' | 'korlap' | 'sekretaris' | 'bendahara') {
+  const j = (person.jabatan || '').trim().toLowerCase();
+  if (target === 'penasihat') return j === 'penasihat';
+  if (target === 'ketua_umum') return j === 'ketua umum' || j === 'ketum';
+  if (target === 'korlap') return j === 'koordinator lapangan' || j === 'korlap';
+  if (target === 'sekretaris') return j === 'sekretaris' || j === 'sekertaris';
+  return j === 'bendahara';
 }
 
 export default function StrukturView({ pengurus }: StrukturViewProps) {
@@ -216,20 +224,19 @@ export default function StrukturView({ pengurus }: StrukturViewProps) {
     setOpenCardId((prev) => (prev === id ? null : id));
   };
 
-  const penasihat = listPengurus.find((p) => p.jabatan === 'Penasihat');
-  const ketuaUmum = listPengurus.find((p) => p.jabatan === 'Ketua Umum');
-  const korlap = listPengurus.find((p) => p.jabatan === 'Koordinator Lapangan');
-  const sekretaris = listPengurus.find((p) => p.jabatan === 'Sekretaris');
-  const bendahara = listPengurus.find((p) => p.jabatan === 'Bendahara');
+  const penasihat = listPengurus.find((p) => cocokJabatan(p, 'penasihat'));
+  const ketuaUmum = listPengurus.find((p) => cocokJabatan(p, 'ketua_umum'));
+  const korlap = listPengurus.find((p) => cocokJabatan(p, 'korlap'));
+  const sekretaris = listPengurus.find((p) => cocokJabatan(p, 'sekretaris'));
+  const bendahara = listPengurus.find((p) => cocokJabatan(p, 'bendahara'));
+
   const anggotaList = listPengurus.filter(
     (p) =>
-      ![
-        'Penasihat',
-        'Ketua Umum',
-        'Koordinator Lapangan',
-        'Sekretaris',
-        'Bendahara',
-      ].includes(p.jabatan)
+      !cocokJabatan(p, 'penasihat') &&
+      !cocokJabatan(p, 'ketua_umum') &&
+      !cocokJabatan(p, 'korlap') &&
+      !cocokJabatan(p, 'sekretaris') &&
+      !cocokJabatan(p, 'bendahara')
   );
 
   return (
