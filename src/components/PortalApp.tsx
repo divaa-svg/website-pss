@@ -15,7 +15,7 @@ import Footer from './Footer';
 import Modal from './Modal';
 import InstagramSlider from './InstagramSlider';
 import KomunitasDrawer from './KomunitasDrawer';
-import StrukturView from './StrukturView';
+import StrukturView, { PengurusWithIg } from './StrukturView';
 import BukuTamuView from './BukuTamuView';
 import MitraView from './MitraView';
 import SrawungView from './SrawungView';
@@ -133,11 +133,13 @@ export default function PortalApp() {
   const [editNamaKomentar, setEditNamaKomentar] = useState('');
   const [editIsiKomentar, setEditIsiKomentar] = useState('');
 
+  const [strukturList, setStrukturList] = useState<PengurusWithIg[]>([]);
   const [bukuTamuList, setBukuTamuList] = useState<BukuTamuItem[]>([]);
   const [mitraList, setMitraList] = useState<MitraItem[]>([]);
   const [loadingMitra, setLoadingMitra] = useState(false);
 
   const galeriLoadedRef = useRef(false);
+  const strukturLoadedRef = useRef(false);
   const bukuTamuLoadedRef = useRef(false);
   const mitraLoadedRef = useRef(false);
 
@@ -188,6 +190,41 @@ export default function PortalApp() {
     setLoadingGaleri(false);
   }, []);
 
+  const muatStruktur = useCallback(async () => {
+    const withIg = await supabase
+      .from('struktur_organisasi')
+      .select('id, nama, jabatan, instagram, instagram_url, urutan')
+      .order('urutan', { ascending: true })
+      .order('id', { ascending: true });
+
+    const { data, error } = withIg.error
+      ? await supabase
+          .from('struktur_organisasi')
+          .select('id, nama, jabatan, urutan')
+          .order('urutan', { ascending: true })
+          .order('id', { ascending: true })
+      : withIg;
+
+    if (!error && data) {
+      const mapped = data.map((item) => {
+        const row = item as {
+          nama: string;
+          jabatan: string;
+          instagram?: string | null;
+          instagram_url?: string | null;
+        };
+        return {
+          nama: row.nama,
+          jabatan: row.jabatan,
+          instagram: row.instagram || undefined,
+          instagramUrl: row.instagram_url || undefined,
+        };
+      });
+      setStrukturList(mapped as PengurusWithIg[]);
+      strukturLoadedRef.current = true;
+    }
+  }, []);
+
   const muatBukuTamu = useCallback(async () => {
     const { data, error } = await supabase
       .from('buku_tamu')
@@ -235,6 +272,9 @@ export default function PortalApp() {
   }, [muatBerita]);
 
   useEffect(() => {
+    if (page === 'struktur' && !strukturLoadedRef.current) {
+      muatStruktur();
+    }
     if (page === 'dokumentasi' && !galeriLoadedRef.current) {
       muatGaleri();
     }
@@ -244,7 +284,7 @@ export default function PortalApp() {
     if (page === 'bukutamu' && !bukuTamuLoadedRef.current) {
       muatBukuTamu();
     }
-  }, [page, muatGaleri, muatBukuTamu, muatMitra]);
+  }, [page, muatStruktur, muatGaleri, muatBukuTamu, muatMitra]);
 
   useEffect(() => {
     if (isDark) {
@@ -687,7 +727,7 @@ export default function PortalApp() {
           </div>
         )}
 
-        {page === 'struktur' && <StrukturView />}
+        {page === 'struktur' && <StrukturView pengurus={strukturList} />}
 
         {page === 'dokumentasi' && (
           <div className="space-y-6 fade-in">

@@ -9,6 +9,7 @@ import AdminGaleriTab from './AdminGaleriTab';
 import AdminBannerTab from './AdminBannerTab';
 import AdminBukuTamuTab from './AdminBukuTamuTab';
 import AdminMitraTab from './AdminMitraTab';
+import AdminStrukturTab from './AdminStrukturTab';
 
 interface ConfirmState {
   title: string;
@@ -33,7 +34,9 @@ export default function AdminPage() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  const [adminTab, setAdminTab] = useState<'berita' | 'galeri' | 'banner' | 'bukutamu' | 'mitra'>('berita');
+  const [adminTab, setAdminTab] = useState<
+    'berita' | 'galeri' | 'banner' | 'bukutamu' | 'mitra' | 'struktur'
+  >('berita');
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
@@ -313,6 +316,17 @@ export default function AdminPage() {
             >
               Mitra &amp; Mapala
             </button>
+            <button
+              type="button"
+              onClick={() => setAdminTab('struktur')}
+              className={
+                adminTab === 'struktur'
+                  ? 'bg-yellow-400 text-slate-900 text-xs font-bold px-4 py-2 rounded-lg transition'
+                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-4 py-2 rounded-lg transition'
+              }
+            >
+              Struktur
+            </button>
             <Link
               href="/"
               className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-lg transition"
@@ -366,6 +380,8 @@ export default function AdminPage() {
             onClearConfirm={() => setConfirmState(null)}
           />
         )}
+
+        {adminTab === 'struktur' && <AdminStrukturTab />}
       </div>
 
       {renderFeedbackOverlays()}
