@@ -38,6 +38,12 @@ interface DraftImageItem {
   currentFile: File;
   previewUrl: string;
   edited: boolean;
+  replacesExistingUrl?: string;
+}
+
+interface ExistingImageItem {
+  id: string;
+  url: string;
 }
 
 type CropAspectOption = 'free' | '16:9' | '4:3' | '1:1';
@@ -156,6 +162,13 @@ function getAspectRatioValue(aspect: CropAspectOption, imgW: number, imgH: numbe
   return imgW > 0 && imgH > 0 ? imgW / imgH : 16 / 9;
 }
 
+function makeExistingImageItems(urls: string[]): ExistingImageItem[] {
+  return urls.map((url, idx) => ({
+    id: `existing-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+    url,
+  }));
+}
+
 export default function AdminBeritaTab({
   onNotify,
   onConfirm,
@@ -170,19 +183,22 @@ export default function AdminBeritaTab({
   const [kategoriBerita, setKategoriBerita] = useState('');
   const [tanggalBeritaInput, setTanggalBeritaInput] = useState('');
   const [waktuBeritaInput, setWaktuBeritaInput] = useState('');
-  const [gambarLamaList, setGambarLamaList] = useState<string[]>([]);
+  const [gambarLamaList, setGambarLamaList] = useState<ExistingImageItem[]>([]);
   const [draftImages, setDraftImages] = useState<DraftImageItem[]>([]);
   const [ringkasanBerita, setRingkasanBerita] = useState('');
   const [isiBerita, setIsiBerita] = useState('');
   const [statusBerita, setStatusBerita] = useState('');
   const [submittingBerita, setSubmittingBerita] = useState(false);
 
-  // State editor gambar (crop, zoom, geser, rotasi, flip)
+  // State editor gambar (mendukung file baru maupun gambar tersimpan langsung)
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [editingExistingUrl, setEditingExistingUrl] = useState<string | null>(null);
+  const [editingLabel, setEditingLabel] = useState<string>('');
   const [editorSourceUrl, setEditorSourceUrl] = useState<string>('');
+  const [editorIsBlobUrl, setEditorIsBlobUrl] = useState<boolean>(false);
   const [editorImgSize, setEditorImgSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [zoom, setZoom] = useState<number>(1);
-  const [rotation, setRotation] = useState<number>(0); // 0, 90, 180, 270
+  const [rotation, setRotation] = useState<number>(0);
   const [flipH, setFlipH] = useState<boolean>(false);
   const [flipV, setFlipV] = useState<boolean>(false);
   const [aspectRatio, setAspectRatio] = useState<CropAspectOption>('free');
@@ -194,6 +210,7 @@ export default function AdminBeritaTab({
   const previewBoxRef = useRef<HTMLDivElement | null>(null);
   const draftImagesRef = useRef<DraftImageItem[]>([]);
   const editorSourceUrlRef = useRef<string>('');
+  const editorIsBlobUrlRef = useRef<boolean>(false);
 
   useEffect(() => {
     draftImagesRef.current = draftImages;
@@ -201,12 +218,13 @@ export default function AdminBeritaTab({
 
   useEffect(() => {
     editorSourceUrlRef.current = editorSourceUrl;
-  }, [editorSourceUrl]);
+    editorIsBlobUrlRef.current = editorIsBlobUrl;
+  }, [editorSourceUrl, editorIsBlobUrl]);
 
   useEffect(() => {
     return () => {
       draftImagesRef.current.forEach((d) => URL.revokeObjectURL(d.previewUrl));
-      if (editorSourceUrlRef.current) {
+      if (editorSourceUrlRef.current && editorIsBlobUrlRef.current) {
         URL.revokeObjectURL(editorSourceUrlRef.current);
       }
     };
@@ -232,12 +250,24 @@ export default function AdminBeritaTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const resetEditorTransform = () => {
+    setZoom(1);
+    setRotation(0);
+    setFlipH(false);
+    setFlipV(false);
+    setAspectRatio('free');
+    setPan({ x: 0, y: 0 });
+  };
+
   const tutupEditorGambar = useCallback(() => {
-    if (editorSourceUrlRef.current) {
+    if (editorSourceUrlRef.current && editorIsBlobUrlRef.current) {
       URL.revokeObjectURL(editorSourceUrlRef.current);
     }
     setEditingDraftId(null);
+    setEditingExistingUrl(null);
+    setEditingLabel('');
     setEditorSourceUrl('');
+    setEditorIsBlobUrl(false);
     setEditorImgSize({ w: 0, h: 0 });
     setZoom(1);
     setRotation(0);
@@ -249,19 +279,29 @@ export default function AdminBeritaTab({
     dragStartRef.current = null;
   }, []);
 
-  const bukaEditorGambar = (item: DraftImageItem) => {
-    if (editorSourceUrlRef.current) {
+  const bukaEditorDraft = (item: DraftImageItem) => {
+    if (editorSourceUrlRef.current && editorIsBlobUrlRef.current) {
       URL.revokeObjectURL(editorSourceUrlRef.current);
     }
     const url = URL.createObjectURL(item.currentFile);
     setEditingDraftId(item.id);
+    setEditingExistingUrl(null);
+    setEditingLabel(item.currentFile.name);
     setEditorSourceUrl(url);
-    setZoom(1);
-    setRotation(0);
-    setFlipH(false);
-    setFlipV(false);
-    setAspectRatio('free');
-    setPan({ x: 0, y: 0 });
+    setEditorIsBlobUrl(true);
+    resetEditorTransform();
+  };
+
+  const bukaEditorGambarTersimpan = (item: ExistingImageItem, index: number) => {
+    if (editorSourceUrlRef.current && editorIsBlobUrlRef.current) {
+      URL.revokeObjectURL(editorSourceUrlRef.current);
+    }
+    setEditingDraftId(null);
+    setEditingExistingUrl(item.url);
+    setEditingLabel(`Foto Tersimpan #${index + 1}`);
+    setEditorSourceUrl(item.url);
+    setEditorIsBlobUrl(false);
+    resetEditorTransform();
   };
 
   const handlePilihFileGambar = (filesList: FileList | null) => {
@@ -278,21 +318,18 @@ export default function AdminBeritaTab({
 
     setDraftImages((prev) => {
       const next = [...prev, ...baru];
-      if (!editingDraftId && baru.length > 0) {
-        // Buka otomatis editor untuk gambar pertama yang baru dipilih
+      if (!editingDraftId && !editingExistingUrl && baru.length > 0) {
         const first = baru[0];
         const url = URL.createObjectURL(first.currentFile);
-        if (editorSourceUrlRef.current) {
+        if (editorSourceUrlRef.current && editorIsBlobUrlRef.current) {
           URL.revokeObjectURL(editorSourceUrlRef.current);
         }
         setEditingDraftId(first.id);
+        setEditingExistingUrl(null);
+        setEditingLabel(first.currentFile.name);
         setEditorSourceUrl(url);
-        setZoom(1);
-        setRotation(0);
-        setFlipH(false);
-        setFlipV(false);
-        setAspectRatio('free');
-        setPan({ x: 0, y: 0 });
+        setEditorIsBlobUrl(true);
+        resetEditorTransform();
       }
       return next;
     });
@@ -311,6 +348,14 @@ export default function AdminBeritaTab({
     }
   };
 
+  const hapusGambarTersimpan = (id: string, url: string) => {
+    setGambarLamaList((prev) => prev.filter((item) => item.id !== id));
+    setDraftImages((prev) => prev.filter((d) => d.replacesExistingUrl !== url));
+    if (editingExistingUrl === url) {
+      tutupEditorGambar();
+    }
+  };
+
   const resetKeFileAsli = (id: string) => {
     setDraftImages((prev) =>
       prev.map((item) => {
@@ -318,16 +363,13 @@ export default function AdminBeritaTab({
         URL.revokeObjectURL(item.previewUrl);
         const freshUrl = URL.createObjectURL(item.originalFile);
         if (editingDraftId === id) {
-          if (editorSourceUrlRef.current) {
+          if (editorSourceUrlRef.current && editorIsBlobUrlRef.current) {
             URL.revokeObjectURL(editorSourceUrlRef.current);
           }
+          setEditingLabel(item.originalFile.name);
           setEditorSourceUrl(freshUrl);
-          setZoom(1);
-          setRotation(0);
-          setFlipH(false);
-          setFlipV(false);
-          setAspectRatio('free');
-          setPan({ x: 0, y: 0 });
+          setEditorIsBlobUrl(true);
+          resetEditorTransform();
         }
         return {
           ...item,
@@ -340,7 +382,7 @@ export default function AdminBeritaTab({
   };
 
   const terapkanHasilEditGambar = async () => {
-    if (!editingDraftId || !editorSourceUrl) return;
+    if ((!editingDraftId && !editingExistingUrl) || !editorSourceUrl) return;
     setApplyingEdit(true);
 
     try {
@@ -348,7 +390,12 @@ export default function AdminBeritaTab({
       img.crossOrigin = 'anonymous';
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Gagal memuat gambar untuk diproses'));
+        img.onerror = () =>
+          reject(
+            new Error(
+              'Gagal memuat gambar ke kanvas (pastikan akses CORS gambar diizinkan)'
+            )
+          );
         img.src = editorSourceUrl;
       });
 
@@ -362,7 +409,6 @@ export default function AdminBeritaTab({
 
       const targetRatio = getAspectRatioValue(aspectRatio, rotatedW, rotatedH);
 
-      // Hitung ukuran area crop (dalam koordinat gambar terotasi) berdasarkan zoom & rasio
       let cropW = rotatedW / zoom;
       let cropH = cropW / targetRatio;
 
@@ -374,7 +420,6 @@ export default function AdminBeritaTab({
       cropW = Math.max(40, Math.min(cropW, rotatedW));
       cropH = Math.max(40, Math.min(cropH, rotatedH));
 
-      // Konversi offset pan (dalam piksel UI) ke koordinat gambar terotasi
       const boxW = previewBoxRef.current?.clientWidth || 400;
       const boxH = previewBoxRef.current?.clientHeight || 260;
 
@@ -390,7 +435,6 @@ export default function AdminBeritaTab({
       const sx = Math.max(0, Math.min(rotatedW - cropW, centerX - cropW / 2));
       const sy = Math.max(0, Math.min(rotatedH - cropH, centerY - cropH / 2));
 
-      // Langkah 1: Gambar keseluruhan hasil rotasi + flip ke canvas sementara
       const fullCanvas = document.createElement('canvas');
       fullCanvas.width = rotatedW;
       fullCanvas.height = rotatedH;
@@ -404,7 +448,6 @@ export default function AdminBeritaTab({
       fullCtx.drawImage(img, -natW / 2, -natH / 2, natW, natH);
       fullCtx.restore();
 
-      // Langkah 2: Potong (crop) bagian yang dipilih ke canvas output
       const maxOutSide = 1920;
       const scaleOut = Math.min(1, maxOutSide / Math.max(cropW, cropH));
       const outW = Math.max(1, Math.round(cropW * scaleOut));
@@ -418,35 +461,78 @@ export default function AdminBeritaTab({
 
       outCtx.drawImage(fullCanvas, sx, sy, cropW, cropH, 0, 0, outW, outH);
 
-      const usePng = draftImages.find((d) => d.id === editingDraftId)?.originalFile.type === 'image/png';
+      const targetDraft = editingDraftId
+        ? draftImages.find((d) => d.id === editingDraftId)
+        : undefined;
+      const usePng =
+        targetDraft?.originalFile.type === 'image/png' ||
+        /\.png(\?|$)/i.test(editorSourceUrl);
       const mimeType = usePng ? 'image/png' : 'image/jpeg';
       const quality = usePng ? undefined : 0.9;
 
-      const blob = await new Promise<Blob | null>((resolve) =>
-        outCanvas.toBlob(resolve, mimeType, quality)
-      );
+      const blob = await new Promise<Blob | null>((resolve, reject) => {
+        try {
+          outCanvas.toBlob(resolve, mimeType, quality);
+        } catch {
+          reject(
+            new Error(
+              'Browser memblokir ekspor gambar lintas asal (CORS). Cek pengaturan CORS bucket gambar.'
+            )
+          );
+        }
+      });
       if (!blob) throw new Error('Gagal mengekspor hasil edit gambar');
 
-      const currentItem = draftImages.find((d) => d.id === editingDraftId);
-      const baseName = (currentItem?.originalFile.name || 'gambar').replace(/\.[^/.]+$/, '');
       const ext = usePng ? 'png' : 'jpg';
-      const editedFile = new File([blob], `${baseName}-edit.${ext}`, { type: mimeType });
-      const newPreviewUrl = URL.createObjectURL(editedFile);
 
-      setDraftImages((prev) =>
-        prev.map((item) => {
-          if (item.id !== editingDraftId) return item;
-          URL.revokeObjectURL(item.previewUrl);
-          return {
-            ...item,
-            currentFile: editedFile,
-            previewUrl: newPreviewUrl,
-            edited: true,
-          };
-        })
+      if (editingDraftId && targetDraft) {
+        const baseName = targetDraft.originalFile.name.replace(/\.[^/.]+$/, '');
+        const editedFile = new File([blob], `${baseName}-edit.${ext}`, { type: mimeType });
+        const newPreviewUrl = URL.createObjectURL(editedFile);
+
+        setDraftImages((prev) =>
+          prev.map((item) => {
+            if (item.id !== editingDraftId) return item;
+            URL.revokeObjectURL(item.previewUrl);
+            return {
+              ...item,
+              currentFile: editedFile,
+              previewUrl: newPreviewUrl,
+              edited: true,
+            };
+          })
+        );
+      } else if (editingExistingUrl) {
+        const editedFile = new File([blob], `gambar-berita-edit.${ext}`, { type: mimeType });
+        const newPreviewUrl = URL.createObjectURL(editedFile);
+        const existingUrlToReplace = editingExistingUrl;
+
+        setDraftImages((prev) => {
+          const filtered = prev.filter((d) => {
+            if (d.replacesExistingUrl === existingUrlToReplace) {
+              URL.revokeObjectURL(d.previewUrl);
+              return false;
+            }
+            return true;
+          });
+          return [
+            ...filtered,
+            {
+              id: `${Date.now()}-reedit-${Math.random().toString(36).slice(2, 7)}`,
+              originalFile: editedFile,
+              currentFile: editedFile,
+              previewUrl: newPreviewUrl,
+              edited: true,
+              replacesExistingUrl: existingUrlToReplace,
+            },
+          ];
+        });
+      }
+
+      onNotify(
+        'success',
+        'Hasil edit gambar siap. Klik "Simpan Perubahan Berita" untuk memperbarui berita.'
       );
-
-      onNotify('success', 'Perubahan gambar diterapkan. Siap diunggah saat simpan berita.');
       tutupEditorGambar();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal memproses gambar';
@@ -474,15 +560,22 @@ export default function AdminBeritaTab({
     draftImages.forEach((d) => URL.revokeObjectURL(d.previewUrl));
     tutupEditorGambar();
     const parsed = parseTanggalKeInput(item.tanggal);
+    const existingUrls = parseGambarList(item.gambar);
+    const existingItems = makeExistingImageItems(existingUrls);
     setEditId(item.id);
     setJudulBerita(item.judul);
     setKategoriBerita(item.kategori || '');
     setTanggalBeritaInput(parsed.tanggal);
     setWaktuBeritaInput(parsed.waktu);
-    setGambarLamaList(parseGambarList(item.gambar));
+    setGambarLamaList(existingItems);
     setDraftImages([]);
     setRingkasanBerita(item.ringkasan);
     setIsiBerita(item.isi);
+
+    if (existingItems.length > 0) {
+      bukaEditorGambarTersimpan(existingItems[0], 0);
+    }
+
     const infoText = parsed.tanggal
       ? `Mode edit berita #${item.id}`
       : `Mode edit berita #${item.id} (tanggal lama: "${item.tanggal}" — silakan pilih ulang di kalender)`;
@@ -574,10 +667,11 @@ export default function AdminBeritaTab({
         : 'Menyimpan berita...';
     setStatusBerita(prosesText);
 
-    const uploadedUrls: string[] = [];
+    const uploadedByDraftId = new Map<string, string>();
 
     for (let i = 0; i < draftImages.length; i++) {
-      const file = draftImages[i].currentFile;
+      const draft = draftImages[i];
+      const file = draft.currentFile;
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       const fileName = `berita-${Date.now()}-${i}-${safeName}`;
 
@@ -596,17 +690,49 @@ export default function AdminBeritaTab({
         .from('berita-images')
         .getPublicUrl(fileName);
       if (publicURLData?.publicUrl) {
-        uploadedUrls.push(publicURLData.publicUrl);
+        uploadedByDraftId.set(draft.id, publicURLData.publicUrl);
       }
     }
 
     let finalImages: string[] = [];
-    if (uploadedUrls.length > 0) {
-      finalImages = uploadedUrls;
-    } else if (editId && gambarLamaList.length > 0) {
-      finalImages = gambarLamaList;
+
+    if (editId) {
+      const replacedUrls = new Set<string>();
+      const additionalUploadedUrls: string[] = [];
+
+      draftImages.forEach((d) => {
+        const uploadedUrl = uploadedByDraftId.get(d.id);
+        if (!uploadedUrl) return;
+        if (d.replacesExistingUrl) {
+          replacedUrls.add(d.replacesExistingUrl);
+        } else {
+          additionalUploadedUrls.push(uploadedUrl);
+        }
+      });
+
+      const mergedExisting = gambarLamaList.map((existing) => {
+        const replacementDraft = draftImages.find(
+          (d) => d.replacesExistingUrl === existing.url
+        );
+        if (replacementDraft && uploadedByDraftId.has(replacementDraft.id)) {
+          return uploadedByDraftId.get(replacementDraft.id)!;
+        }
+        return existing.url;
+      });
+
+      finalImages = [
+        ...mergedExisting.filter((u) => !replacedUrls.has(u) || mergedExisting.includes(u)),
+        ...additionalUploadedUrls,
+      ];
+
+      if (finalImages.length === 0) {
+        finalImages = ['/assets/01.jpeg'];
+      }
     } else {
-      finalImages = ['/assets/01.jpeg'];
+      const newUrls = draftImages
+        .map((d) => uploadedByDraftId.get(d.id))
+        .filter((u): u is string => Boolean(u));
+      finalImages = newUrls.length > 0 ? newUrls : ['/assets/01.jpeg'];
     }
 
     const tanggalTerformat = formatTanggalIndonesia(tanggalBeritaInput, waktuBeritaInput);
@@ -641,7 +767,10 @@ export default function AdminBeritaTab({
     setSubmittingBerita(false);
   };
 
-  const activeDraft = draftImages.find((d) => d.id === editingDraftId) || null;
+  const activeDraft = editingDraftId
+    ? draftImages.find((d) => d.id === editingDraftId) || null
+    : null;
+  const isEditorOpen = Boolean(editorSourceUrl && (activeDraft || editingExistingUrl));
   const isRotated90or270 = rotation % 180 !== 0;
   const displayAspect =
     aspectRatio === 'free'
@@ -721,9 +850,69 @@ export default function AdminBeritaTab({
         )}
 
         <div className="space-y-3 bg-slate-900/60 border border-slate-800 p-3.5">
+          {editId && gambarLamaList.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-[11px] font-semibold text-yellow-400">
+                Gambar Tersimpan Saat Ini (Klik &ldquo;Edit Gambar&rdquo; langsung tanpa upload file baru)
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {gambarLamaList.map((item, idx) => {
+                  const pendingReplacement = draftImages.find(
+                    (d) => d.replacesExistingUrl === item.url
+                  );
+                  const isCurrentlyEditing = editingExistingUrl === item.url;
+                  const thumbSrc = pendingReplacement ? pendingReplacement.previewUrl : item.url;
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={`bg-slate-950 border p-2 space-y-2 ${
+                        isCurrentlyEditing ? 'border-sky-400' : 'border-slate-800'
+                      }`}
+                    >
+                      <div className="relative aspect-video bg-slate-900 overflow-hidden">
+                        <img
+                          src={thumbSrc}
+                          alt={`Foto tersimpan ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-1 left-1 bg-slate-950/85 text-yellow-400 text-[10px] font-bold px-1.5 py-0.5">
+                          #{idx + 1}
+                        </span>
+                        {pendingReplacement && (
+                          <span className="absolute top-1 right-1 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 uppercase">
+                            Diedit
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          onClick={() => bukaEditorGambarTersimpan(item, idx)}
+                          className="flex-1 bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold py-1 px-1.5 uppercase"
+                        >
+                          Edit Gambar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => hapusGambarTersimpan(item.id, item.url)}
+                          className="bg-red-600/80 hover:bg-red-600 text-white text-[10px] font-bold py-1 px-1.5 uppercase"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <label className="block text-[11px] font-semibold text-slate-300">
-              Gambar Berita (Bisa pilih lebih dari 1 gambar &amp; edit sebelum diunggah)
+              {editId
+                ? 'Tambah / Unggah Gambar Baru (Opsional)'
+                : 'Gambar Berita (Bisa pilih lebih dari 1 gambar & edit sebelum diunggah)'}
             </label>
             <input
               type="file"
@@ -737,74 +926,77 @@ export default function AdminBeritaTab({
             />
           </div>
 
-          {draftImages.length > 0 && (
+          {draftImages.filter((d) => !d.replacesExistingUrl).length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-              {draftImages.map((item, idx) => (
-                <div
-                  key={item.id}
-                  className={`bg-slate-950 border p-2 space-y-2 ${
-                    editingDraftId === item.id ? 'border-sky-400' : 'border-slate-800'
-                  }`}
-                >
-                  <div className="relative aspect-video bg-slate-900 overflow-hidden">
-                    <img
-                      src={item.previewUrl}
-                      alt={item.currentFile.name}
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute top-1 left-1 bg-slate-950/85 text-yellow-400 text-[10px] font-bold px-1.5 py-0.5">
-                      #{idx + 1}
-                    </span>
-                    {item.edited && (
-                      <span className="absolute top-1 right-1 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 uppercase">
-                        Diedit
+              {draftImages
+                .filter((d) => !d.replacesExistingUrl)
+                .map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className={`bg-slate-950 border p-2 space-y-2 ${
+                      editingDraftId === item.id ? 'border-sky-400' : 'border-slate-800'
+                    }`}
+                  >
+                    <div className="relative aspect-video bg-slate-900 overflow-hidden">
+                      <img
+                        src={item.previewUrl}
+                        alt={item.currentFile.name}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-1 left-1 bg-slate-950/85 text-yellow-400 text-[10px] font-bold px-1.5 py-0.5">
+                        Baru #{idx + 1}
                       </span>
-                    )}
-                  </div>
-                  <p className="text-[10px] text-slate-300 truncate" title={item.currentFile.name}>
-                    {item.currentFile.name}
-                  </p>
-                  <div className="flex flex-wrap gap-1">
-                    <button
-                      type="button"
-                      onClick={() => bukaEditorGambar(item)}
-                      className="flex-1 bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold py-1 px-1.5 uppercase"
+                      {item.edited && (
+                        <span className="absolute top-1 right-1 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 uppercase">
+                          Diedit
+                        </span>
+                      )}
+                    </div>
+                    <p
+                      className="text-[10px] text-slate-300 truncate"
+                      title={item.currentFile.name}
                     >
-                      Edit
-                    </button>
-                    {item.edited && (
+                      {item.currentFile.name}
+                    </p>
+                    <div className="flex flex-wrap gap-1">
                       <button
                         type="button"
-                        onClick={() => resetKeFileAsli(item.id)}
-                        title="Kembalikan ke gambar asli"
-                        className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold py-1 px-1.5"
+                        onClick={() => bukaEditorDraft(item)}
+                        className="flex-1 bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold py-1 px-1.5 uppercase"
                       >
-                        Reset
+                        Edit
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => hapusDraftGambar(item.id)}
-                      className="bg-red-600/80 hover:bg-red-600 text-white text-[10px] font-bold py-1 px-1.5 uppercase"
-                    >
-                      Hapus
-                    </button>
+                      {item.edited && (
+                        <button
+                          type="button"
+                          onClick={() => resetKeFileAsli(item.id)}
+                          title="Kembalikan ke gambar asli"
+                          className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold py-1 px-1.5"
+                        >
+                          Reset
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => hapusDraftGambar(item.id)}
+                        className="bg-red-600/80 hover:bg-red-600 text-white text-[10px] font-bold py-1 px-1.5 uppercase"
+                      >
+                        Hapus
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           )}
 
-          {activeDraft && editorSourceUrl && (
+          {isEditorOpen && (
             <div className="bg-slate-950 border border-sky-500/50 p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400 block">
                     Studio Edit Gambar (Crop, Zoom, Geser, Putar, Balik)
                   </span>
-                  <span className="text-xs font-semibold text-white">
-                    {activeDraft.currentFile.name}
-                  </span>
+                  <span className="text-xs font-semibold text-white">{editingLabel}</span>
                 </div>
                 <button
                   type="button"
@@ -875,14 +1067,7 @@ export default function AdminBeritaTab({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setZoom(1);
-                    setRotation(0);
-                    setFlipH(false);
-                    setFlipV(false);
-                    setAspectRatio('free');
-                    setPan({ x: 0, y: 0 });
-                  }}
+                  onClick={resetEditorTransform}
                   className="bg-slate-900 hover:bg-slate-800 text-amber-300 text-[11px] font-bold px-2.5 py-1.5 border border-slate-700"
                 >
                   Atur Ulang
@@ -944,6 +1129,7 @@ export default function AdminBeritaTab({
                   <img
                     src={editorSourceUrl}
                     alt="Pratinjau Edit"
+                    crossOrigin="anonymous"
                     onLoad={(e) =>
                       setEditorImgSize({
                         w: e.currentTarget.naturalWidth,
@@ -980,12 +1166,6 @@ export default function AdminBeritaTab({
                 </button>
               </div>
             </div>
-          )}
-
-          {editId && gambarLamaList.length > 0 && draftImages.length === 0 && (
-            <p className="text-[11px] text-slate-400">
-              Saat ini memakai {gambarLamaList.length} gambar tersimpan (tetap dipakai jika tidak memilih file baru).
-            </p>
           )}
         </div>
 
