@@ -141,10 +141,15 @@ export default function PortalApp() {
   const mitraLoadedRef = useRef(false);
 
   const muatBerita = useCallback(async () => {
-    const { data, error } = await supabase
+    const withOrder = await supabase
       .from('berita')
       .select('*')
+      .order('urutan', { ascending: true, nullsFirst: false })
       .order('id', { ascending: false });
+
+    const { data, error } = withOrder.error
+      ? await supabase.from('berita').select('*').order('id', { ascending: false })
+      : withOrder;
 
     if (!error && data && data.length > 0) {
       setBeritaList((prev) =>
