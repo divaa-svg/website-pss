@@ -232,68 +232,6 @@ export default function PortalApp() {
   }, [muatBerita, muatGaleri]);
 
   useEffect(() => {
-    const sinkronkanDataAktif = () => {
-      muatBerita();
-      muatGaleri();
-      if (bukuTamuLoadedRef.current) {
-        muatBukuTamu();
-      }
-      if (mitraLoadedRef.current) {
-        muatMitra();
-      }
-    };
-
-    const channel = supabase
-      .channel('portal-public-realtime-sync')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'berita' },
-        () => {
-          muatBerita();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'dokumentasi' },
-        () => {
-          muatGaleri();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'buku_tamu' },
-        () => {
-          if (bukuTamuLoadedRef.current) {
-            muatBukuTamu();
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'mitra' },
-        () => {
-          if (mitraLoadedRef.current) {
-            muatMitra();
-          }
-        }
-      )
-      .subscribe();
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        sinkronkanDataAktif();
-      }
-    };
-
-    document.addEventListener('visibilitychange', onVisibilityChange);
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      supabase.removeChannel(channel);
-    };
-  }, [muatBerita, muatGaleri, muatBukuTamu, muatMitra]);
-
-  useEffect(() => {
     if ((page === 'bukutamu' || page === 'mitra') && !mitraLoadedRef.current) {
       muatMitra();
     }
