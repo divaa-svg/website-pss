@@ -94,6 +94,24 @@ function parseKomentarList(raw: unknown): Komentar[] {
   return [];
 }
 
+function formatIsiBerita(rawIsi: string): string {
+  const trimmed = (rawIsi || '').trim();
+  if (!trimmed) return '';
+
+  if (/<(p|br|div|ul|ol|li|h[1-6]|blockquote)\b/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  const paragraphs = trimmed
+    .split(/\r?\n\s*\r?\n|\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  return paragraphs
+    .map((p) => `<p class="mb-4 last:mb-0">${p}</p>`)
+    .join('');
+}
+
 export default function PortalApp() {
   const [page, setPage] = useState<PageType>('dashboard');
   const [isDark, setIsDark] = useState(false);
@@ -817,7 +835,7 @@ export default function PortalApp() {
             />
             <div
               className="text-slate-700 text-xs sm:text-sm leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: beritaDetail.isiLengkap }}
+              dangerouslySetInnerHTML={{ __html: formatIsiBerita(beritaDetail.isiLengkap) }}
             />
 
             {beritaDetail.komentar.length > 0 && (
