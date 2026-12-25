@@ -173,6 +173,71 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
+async function kompresGambarSebelumUpload(
+  file: File,
+  maxSide = 1600,
+  jpegQuality = 0.82
+): Promise<File> {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') {
+    return file;
+  }
+
+  if (file.size <= 400 * 1024) {
+    return file;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Gagal membaca gambar untuk dikompres'));
+      img.src = objectUrl;
+    });
+
+    const natW = img.naturalWidth || img.width;
+    const natH = img.naturalHeight || img.height;
+    if (!natW || !natH) return file;
+
+    const scale = Math.min(1, maxSide / Math.max(natW, natH));
+    const targetW = Math.max(1, Math.round(natW * scale));
+    const targetH = Math.max(1, Math.round(natH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const outputMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise<Blob | null>((resolve) => {
+      try {
+        canvas.toBlob(
+          resolve,
+          outputMime,
+          outputMime === 'image/jpeg' ? jpegQuality : undefined
+        );
+      } catch {
+        resolve(null);
+      }
+    });
+
+    if (!blob || blob.size >= file.size) {
+      return file;
+    }
+
+    const ext = outputMime === 'image/png' ? 'png' : 'jpg';
+    const baseName = file.name.replace(/\.[^/.]+$/, '');
+    return new File([blob], `${baseName}.${ext}`, { type: outputMime });
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export default function AdminBeritaTab({
   onNotify,
   onConfirm,
@@ -394,33 +459,27 @@ export default function AdminBeritaTab({
     currentPan: { x: number; y: number },
     currentAspect: CropAspectOption
   ) => {
-    // Ukuran gambar dasar sebelum zoom di dalam kotak pratinjau
     const baseScale = Math.min(boxW / rotatedW, boxH / rotatedH);
     const baseDispW = rotatedW * baseScale;
     const baseDispH = rotatedH * baseScale;
 
-    // Ukuran gambar setelah di-zoom
     const zoomedDispW = baseDispW * currentZoom;
     const zoomedDispH = baseDispH * currentZoom;
 
-    // Batas geser pan agar gambar tetap menutupi bingkai kotak pratinjau saat di-zoom
     const maxPanX = Math.max(0, (zoomedDispW - boxW) / 2);
     const maxPanY = Math.max(0, (zoomedDispH - boxH) / 2);
 
     const clampedPanX = clamp(currentPan.x, -maxPanX, maxPanX);
     const clampedPanY = clamp(currentPan.y, -maxPanY, maxPanY);
 
-    // Rasio aspek target: jika 'free', gunakan rasio kotak pratinjau (boxW / boxH) agar sesuai bingkai kuning
     const targetRatio =
       currentAspect === 'free'
         ? boxW / boxH
         : getAspectRatioValue(currentAspect, rotatedW, rotatedH);
 
-    // Lebar & tinggi crop dalam koordinat piksel gambar terotasi berdasarkan seberapa besar kotak pratinjau memotong gambar
     let cropW = (boxW / zoomedDispW) * rotatedW;
     let cropH = (boxH / zoomedDispH) * rotatedH;
 
-    // Sesuaikan dengan rasio aspek pilihan bila diperlukan
     if (cropW / cropH > targetRatio) {
       cropW = cropH * targetRatio;
     } else if (cropW / cropH < targetRatio) {
@@ -430,8 +489,6 @@ export default function AdminBeritaTab({
     cropW = clamp(cropW, 10, rotatedW);
     cropH = clamp(cropH, 10, rotatedH);
 
-    // Konversi offset layar (clampedPanX, clampedPanY) ke offset piksel gambar terotasi
-    // Jika gambar digeser ke kanan (+clampedPanX), area yang terlihat di tengah kotak bergeser ke kiri (-offsetX)
     const pxToRotX = rotatedW / Math.max(1, zoomedDispW);
     const pxToRotY = rotatedH / Math.max(1, zoomedDispH);
 
@@ -493,7 +550,6 @@ export default function AdminBeritaTab({
         aspectRatio
       );
 
-      // Langkah 1: Gambar keseluruhan hasil rotasi + flip ke canvas sementara
       const fullCanvas = document.createElement('canvas');
       fullCanvas.width = rotatedW;
       fullCanvas.height = rotatedH;
@@ -507,8 +563,7 @@ export default function AdminBeritaTab({
       fullCtx.drawImage(img, -natW / 2, -natH / 2, natW, natH);
       fullCtx.restore();
 
-      // Langkah 2: Potong bagian yang tepat sesuai bingkai pratinjau ke canvas output
-      const maxOutSide = 1920;
+      const maxOutSide = 1600;
       const scaleOut = Math.min(1, maxOutSide / Math.max(cropW, cropH));
       const outW = Math.max(1, Math.round(cropW * scaleOut));
       const outH = Math.max(1, Math.round(cropH * scaleOut));
@@ -528,7 +583,7 @@ export default function AdminBeritaTab({
         targetDraft?.originalFile.type === 'image/png' ||
         /\.png(\?|$)/i.test(editorSourceUrl);
       const mimeType = usePng ? 'image/png' : 'image/jpeg';
-      const quality = usePng ? undefined : 0.9;
+      const quality = usePng ? undefined : 0.84;
 
       const blob = await new Promise<Blob | null>((resolve, reject) => {
         try {
@@ -721,7 +776,7 @@ export default function AdminBeritaTab({
     setSubmittingBerita(true);
     const prosesText =
       draftImages.length > 0
-        ? `Mengunggah ${draftImages.length} gambar...`
+        ? `Mengompres & mengunggah ${draftImages.length} gambar...`
         : editId
         ? 'Menyimpan perubahan berita...'
         : 'Menyimpan berita...';
@@ -731,13 +786,13 @@ export default function AdminBeritaTab({
 
     for (let i = 0; i < draftImages.length; i++) {
       const draft = draftImages[i];
-      const file = draft.currentFile;
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const fileSiapUpload = await kompresGambarSebelumUpload(draft.currentFile);
+      const safeName = fileSiapUpload.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       const fileName = `berita-${Date.now()}-${i}-${safeName}`;
 
       const { error: uploadError } = await supabase.storage
         .from('berita-images')
-        .upload(fileName, file);
+        .upload(fileName, fileSiapUpload);
       if (uploadError) {
         const msg = `Gagal upload gambar ke-${i + 1}: ${uploadError.message}`;
         setStatusBerita(msg);
