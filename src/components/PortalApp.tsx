@@ -137,6 +137,7 @@ export default function PortalApp() {
   const [mitraList, setMitraList] = useState<MitraItem[]>([]);
   const [loadingMitra, setLoadingMitra] = useState(false);
 
+  const galeriLoadedRef = useRef(false);
   const bukuTamuLoadedRef = useRef(false);
   const mitraLoadedRef = useRef(false);
 
@@ -180,7 +181,10 @@ export default function PortalApp() {
       .from('dokumentasi')
       .select('*')
       .order('id', { ascending: false });
-    if (!error && data) setGaleriList(data as DokumentasiItem[]);
+    if (!error && data) {
+      setGaleriList(data as DokumentasiItem[]);
+      galeriLoadedRef.current = true;
+    }
     setLoadingGaleri(false);
   }, []);
 
@@ -228,17 +232,19 @@ export default function PortalApp() {
 
   useEffect(() => {
     muatBerita();
-    muatGaleri();
-  }, [muatBerita, muatGaleri]);
+  }, [muatBerita]);
 
   useEffect(() => {
+    if (page === 'dokumentasi' && !galeriLoadedRef.current) {
+      muatGaleri();
+    }
     if ((page === 'bukutamu' || page === 'mitra') && !mitraLoadedRef.current) {
       muatMitra();
     }
     if (page === 'bukutamu' && !bukuTamuLoadedRef.current) {
       muatBukuTamu();
     }
-  }, [page, muatBukuTamu, muatMitra]);
+  }, [page, muatGaleri, muatBukuTamu, muatMitra]);
 
   useEffect(() => {
     if (isDark) {
