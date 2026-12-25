@@ -21,6 +21,10 @@ import {
 
 export type { BeritaAdminRow, BeritaKomentarRow };
 
+interface BeritaSortableRow extends BeritaAdminRow {
+  urutan?: number | null;
+}
+
 interface AdminBeritaTabProps {
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
   onConfirm: (config: {
@@ -40,8 +44,13 @@ export default function AdminBeritaTab({
   onSetConfirmProcessing,
   onClearConfirm,
 }: AdminBeritaTabProps) {
-  const [daftarBerita, setDaftarBerita] = useState<BeritaAdminRow[]>([]);
+  const [daftarBerita, setDaftarBerita] = useState<BeritaSortableRow[]>([]);
   const [loadingBerita, setLoadingBerita] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+
+  // State drag-and-drop antrean berita
+  const [draggedId, setDraggedId] = useState<number | null>(null);
+  const [dragOverId, setDragOverId] = useState<number | null>(null);
 
   const [editId, setEditId] = useState<number | null>(null);
   const [judulBerita, setJudulBerita] = useState('');
@@ -94,6 +103,20 @@ export default function AdminBeritaTab({
 
   const muatDaftarBerita = async () => {
     setLoadingBerita(true);
+
+    const withOrder = await supabase
+      .from('berita')
+      .select('id, judul, kategori, tanggal, ringkasan, isi, gambar, komentar, urutan')
+      .order('urutan', { ascending: true, nullsFirst: false })
+      .order('id', { ascending: false });
+
+    if (!withOrder.error && withOrder.data) {
+      setDaftarBerita(withOrder.data as BeritaSortableRow[]);
+      setLoadingBerita(false);
+      return;
+    }
+
+    // Fallback jika kolom `urutan` belum ada di tabel
     const { data, error } = await supabase
       .from('berita')
       .select('id, judul, kategori, tanggal, ringkasan, isi, gambar, komentar')
@@ -102,7 +125,7 @@ export default function AdminBeritaTab({
     if (error) {
       onNotify('error', 'Gagal memuat daftar berita: ' + error.message);
     } else if (data) {
-      setDaftarBerita(data as BeritaAdminRow[]);
+      setDaftarBerita(data as BeritaSortableRow[]);
     }
     setLoadingBerita(false);
   };
@@ -111,6 +134,54 @@ export default function AdminBeritaTab({
     muatDaftarBerita();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const simpanUrutanKeSupabase = async (orderedList: BeritaSortableRow[]) => {
+    setSavingOrder(true);
+    try {
+      for (let idx = 0; idx < orderedList.length; idx++) {
+        const row = orderedList[idx];
+        const nextUrutan = idx + 1;
+        const { error } = await supabase
+          .from('berita')
+          .update({ urutan: nextUrutan })
+          .eq('id', row.id);
+
+        if (error) {
+          onNotify(
+            'error',
+            'Gagal menyimpan urutan ke database (pastikan kolom `urutan` bertipe integer sudah ada di tabel `berita`): ' +
+              error.message
+          );
+          setSavingOrder(false);
+          return;
+        }
+      }
+
+      setDaftarBerita((prev) =>
+        orderedList.map((item, idx) => ({
+          ...item,
+          urutan: idx + 1,
+        }))
+      );
+      onNotify('success', 'Urutan antrean berita berhasil disimpan.');
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const pindahkanBerita = async (sourceId: number, targetId: number) => {
+    if (sourceId === targetId) return;
+    const fromIndex = daftarBerita.findIndex((b) => b.id === sourceId);
+    const toIndex = daftarBerita.findIndex((b) => b.id === targetId);
+    if (fromIndex === -1 || toIndex === -1) return;
+
+    const updated = [...daftarBerita];
+    const [movedItem] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, movedItem);
+
+    setDaftarBerita(updated);
+    await simpanUrutanKeSupabase(updated);
+  };
 
   const resetEditorTransform = () => {
     setZoom(1);
@@ -580,7 +651,12 @@ export default function AdminBeritaTab({
     const tanggalTerformat = formatTanggalIndonesia(tanggalBeritaInput, waktuBeritaInput);
     const kategoriFinal = kategoriBerita.trim() || 'UMUM';
 
-    const payload = {
+    const minUrutan =
+      daftarBerita.length > 0
+        ? Math.min(...daftarBerita.map((b, idx) => b.urutan ?? idx + 1)) - 1
+        : 1;
+
+    const payload: Record<string, unknown> = {
       judul: judulBerita,
       kategori: kategoriFinal,
       tanggal: tanggalTerformat,
@@ -588,6 +664,10 @@ export default function AdminBeritaTab({
       isi: isiBerita,
       gambar: JSON.stringify(finalImages),
     };
+
+    if (!editId) {
+      payload.urutan = minUrutan;
+    }
 
     const { error } = editId
       ? await supabase.from('berita').update(payload).eq('id', editId)
@@ -881,17 +961,27 @@ export default function AdminBeritaTab({
       </form>
 
       <div className="bg-slate-950 p-4 sm:p-6 rounded-none border border-slate-800 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-yellow-400">
-            Daftar Berita Tersimpan
-          </h2>
-          <button
-            type="button"
-            onClick={muatDaftarBerita}
-            className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded-none"
-          >
-            Refresh
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-yellow-400">
+              Daftar Berita Tersimpan
+            </h2>
+            <p className="text-[11px] text-slate-400">
+              Seret ikon <span className="font-mono text-sky-300">⋮⋮</span> ke atas atau ke bawah untuk mengatur urutan antrean berita.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {savingOrder && (
+              <span className="text-[11px] text-sky-400 font-semibold">Menyimpan urutan...</span>
+            )}
+            <button
+              type="button"
+              onClick={muatDaftarBerita}
+              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded-none"
+            >
+              Refresh
+            </button>
+          </div>
         </div>
 
         {loadingBerita ? (
@@ -900,29 +990,80 @@ export default function AdminBeritaTab({
           <p className="text-xs text-slate-400">Belum ada berita di database.</p>
         ) : (
           <div className="divide-y divide-slate-800">
-            {daftarBerita.map((item) => {
+            {daftarBerita.map((item, index) => {
               const jumlahFoto = parseGambarList(item.gambar).length;
               const komentarList = parseKomentarList(item.komentar);
+              const isDragTarget = dragOverId === item.id && draggedId !== item.id;
 
               return (
-                <div key={item.id} className="py-4 space-y-3">
+                <div
+                  key={item.id}
+                  draggable={!savingOrder}
+                  onDragStart={(e) => {
+                    setDraggedId(item.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(item.id));
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverId !== item.id) {
+                      setDragOverId(item.id);
+                    }
+                  }}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    const rawSource = e.dataTransfer.getData('text/plain');
+                    const sourceId = draggedId ?? Number(rawSource);
+                    setDraggedId(null);
+                    setDragOverId(null);
+                    if (sourceId && !Number.isNaN(sourceId)) {
+                      await pindahkanBerita(sourceId, item.id);
+                    }
+                  }}
+                  onDragEnd={() => {
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
+                  className={`py-4 space-y-3 transition-colors ${
+                    draggedId === item.id ? 'opacity-60 bg-slate-900/70' : ''
+                  } ${
+                    isDragTarget
+                      ? 'border-t-2 border-t-yellow-400 bg-sky-950/20'
+                      : ''
+                  }`}
+                >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-[11px] text-sky-400 font-semibold uppercase">
-                        {item.kategori || 'UMUM'} •{' '}
-                        <span className="text-slate-400 font-normal">{item.tanggal}</span>
-                        {jumlahFoto > 1 && (
-                          <span className="ml-2 text-yellow-400 font-bold">({jumlahFoto} foto)</span>
-                        )}
-                        <span className="ml-2 text-slate-300 font-bold">
-                          • {komentarList.length} komentar
-                        </span>
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <button
+                        type="button"
+                        title="Geser ke atas atau ke bawah"
+                        aria-label={`Geser posisi berita ${item.judul}`}
+                        className="mt-0.5 px-1.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-yellow-400 text-xs font-mono cursor-grab active:cursor-grabbing shrink-0 select-none"
+                      >
+                        ⋮⋮
+                      </button>
+
+                      <div className="min-w-0">
+                        <div className="text-[11px] text-sky-400 font-semibold uppercase flex flex-wrap items-center gap-x-1.5">
+                          <span className="text-yellow-400 font-mono">#{index + 1}</span>
+                          <span>•</span>
+                          <span>{item.kategori || 'UMUM'}</span>
+                          <span>•</span>
+                          <span className="text-slate-400 font-normal">{item.tanggal}</span>
+                          {jumlahFoto > 1 && (
+                            <span className="text-yellow-400 font-bold">({jumlahFoto} foto)</span>
+                          )}
+                          <span className="text-slate-300 font-bold">
+                            • {komentarList.length} komentar
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-bold text-white truncate">{item.judul}</h3>
+                        <p className="text-xs text-slate-400 line-clamp-1">{item.ringkasan}</p>
                       </div>
-                      <h3 className="text-sm font-bold text-white truncate">{item.judul}</h3>
-                      <p className="text-xs text-slate-400 line-clamp-1">{item.ringkasan}</p>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 sm:ml-2">
                       <button
                         type="button"
                         onClick={() => handleMulaiEdit(item)}
