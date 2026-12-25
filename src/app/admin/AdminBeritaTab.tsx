@@ -385,6 +385,74 @@ export default function AdminBeritaTab({
     );
   };
 
+  const computeCropRect = (
+    rotatedW: number,
+    rotatedH: number,
+    boxW: number,
+    boxH: number,
+    currentZoom: number,
+    currentPan: { x: number; y: number },
+    currentAspect: CropAspectOption
+  ) => {
+    // Ukuran gambar dasar sebelum zoom di dalam kotak pratinjau
+    const baseScale = Math.min(boxW / rotatedW, boxH / rotatedH);
+    const baseDispW = rotatedW * baseScale;
+    const baseDispH = rotatedH * baseScale;
+
+    // Ukuran gambar setelah di-zoom
+    const zoomedDispW = baseDispW * currentZoom;
+    const zoomedDispH = baseDispH * currentZoom;
+
+    // Batas geser pan agar gambar tetap menutupi bingkai kotak pratinjau saat di-zoom
+    const maxPanX = Math.max(0, (zoomedDispW - boxW) / 2);
+    const maxPanY = Math.max(0, (zoomedDispH - boxH) / 2);
+
+    const clampedPanX = clamp(currentPan.x, -maxPanX, maxPanX);
+    const clampedPanY = clamp(currentPan.y, -maxPanY, maxPanY);
+
+    // Rasio aspek target: jika 'free', gunakan rasio kotak pratinjau (boxW / boxH) agar sesuai bingkai kuning
+    const targetRatio =
+      currentAspect === 'free'
+        ? boxW / boxH
+        : getAspectRatioValue(currentAspect, rotatedW, rotatedH);
+
+    // Lebar & tinggi crop dalam koordinat piksel gambar terotasi berdasarkan seberapa besar kotak pratinjau memotong gambar
+    let cropW = (boxW / zoomedDispW) * rotatedW;
+    let cropH = (boxH / zoomedDispH) * rotatedH;
+
+    // Sesuaikan dengan rasio aspek pilihan bila diperlukan
+    if (cropW / cropH > targetRatio) {
+      cropW = cropH * targetRatio;
+    } else if (cropW / cropH < targetRatio) {
+      cropH = cropW / targetRatio;
+    }
+
+    cropW = clamp(cropW, 10, rotatedW);
+    cropH = clamp(cropH, 10, rotatedH);
+
+    // Konversi offset layar (clampedPanX, clampedPanY) ke offset piksel gambar terotasi
+    // Jika gambar digeser ke kanan (+clampedPanX), area yang terlihat di tengah kotak bergeser ke kiri (-offsetX)
+    const pxToRotX = rotatedW / Math.max(1, zoomedDispW);
+    const pxToRotY = rotatedH / Math.max(1, zoomedDispH);
+
+    const centerX = rotatedW / 2 - clampedPanX * pxToRotX;
+    const centerY = rotatedH / 2 - clampedPanY * pxToRotY;
+
+    const sx = clamp(centerX - cropW / 2, 0, Math.max(0, rotatedW - cropW));
+    const sy = clamp(centerY - cropH / 2, 0, Math.max(0, rotatedH - cropH));
+
+    return {
+      sx,
+      sy,
+      cropW,
+      cropH,
+      maxPanX,
+      maxPanY,
+      clampedPanX,
+      clampedPanY,
+    };
+  };
+
   const terapkanHasilEditGambar = async () => {
     if ((!editingDraftId && !editingExistingUrl) || !editorSourceUrl) return;
     setApplyingEdit(true);
@@ -411,51 +479,19 @@ export default function AdminBeritaTab({
       const rotatedW = isSwapped ? natH : natW;
       const rotatedH = isSwapped ? natW : natH;
 
-      // Hitung ukuran kotak pratinjau & ukuran gambar dasar (base fit) di dalam kotak pratinjau
       const boxRect = previewBoxRef.current?.getBoundingClientRect();
       const boxW = Math.max(120, boxRect?.width || 400);
       const boxH = Math.max(120, boxRect?.height || 260);
 
-      // Pada pratinjau, gambar di-fit ke kotak (object-contain) lalu diberi scale(zoom) + translate(pan.x, pan.y)
-      const baseScale = Math.min(boxW / rotatedW, boxH / rotatedH);
-      const baseDispW = rotatedW * baseScale;
-      const baseDispH = rotatedH * baseScale;
-
-      const zoomedDispW = baseDispW * zoom;
-      const zoomedDispH = baseDispH * zoom;
-
-      // Batas pergeseran agar sisi gambar tidak melewati tepi kotak pratinjau (saat zoom > 1)
-      const maxPanX = Math.max(0, (zoomedDispW - boxW) / 2);
-      const maxPanY = Math.max(0, (zoomedDispH - boxH) / 2);
-
-      const clampedPanX = clamp(pan.x, -maxPanX, maxPanX);
-      const clampedPanY = clamp(pan.y, -maxPanY, maxPanY);
-
-      // Ukuran area potong (crop) dalam piksel gambar terotasi
-      const targetRatio = getAspectRatioValue(aspectRatio, rotatedW, rotatedH);
-      let cropW = rotatedW / zoom;
-      let cropH = cropW / targetRatio;
-
-      if (cropH > rotatedH / zoom) {
-        cropH = rotatedH / zoom;
-        cropW = cropH * targetRatio;
-      }
-
-      cropW = clamp(cropW, 20, rotatedW);
-      cropH = clamp(cropH, 20, rotatedH);
-
-      // Pergeseran titik pusat crop dari tengah gambar terotasi (berlawanan arah dengan geser gambar)
-      const ratioX = maxPanX > 0 ? clampedPanX / maxPanX : 0;
-      const ratioY = maxPanY > 0 ? clampedPanY / maxPanY : 0;
-
-      const maxSourceOffsetX = Math.max(0, (rotatedW - cropW) / 2);
-      const maxSourceOffsetY = Math.max(0, (rotatedH - cropH) / 2);
-
-      const centerX = rotatedW / 2 - ratioX * maxSourceOffsetX;
-      const centerY = rotatedH / 2 - ratioY * maxSourceOffsetY;
-
-      const sx = clamp(centerX - cropW / 2, 0, Math.max(0, rotatedW - cropW));
-      const sy = clamp(centerY - cropH / 2, 0, Math.max(0, rotatedH - cropH));
+      const { sx, sy, cropW, cropH } = computeCropRect(
+        rotatedW,
+        rotatedH,
+        boxW,
+        boxH,
+        zoom,
+        pan,
+        aspectRatio
+      );
 
       // Langkah 1: Gambar keseluruhan hasil rotasi + flip ke canvas sementara
       const fullCanvas = document.createElement('canvas');
@@ -471,7 +507,7 @@ export default function AdminBeritaTab({
       fullCtx.drawImage(img, -natW / 2, -natH / 2, natW, natH);
       fullCtx.restore();
 
-      // Langkah 2: Potong (crop) bagian yang dipilih ke canvas output
+      // Langkah 2: Potong bagian yang tepat sesuai bingkai pratinjau ke canvas output
       const maxOutSide = 1920;
       const scaleOut = Math.min(1, maxOutSide / Math.max(cropW, cropH));
       const outW = Math.max(1, Math.round(cropW * scaleOut));
@@ -1195,7 +1231,7 @@ export default function AdminBeritaTab({
                       }, ${zoom * (flipV ? -1 : 1)})`,
                       transformOrigin: 'center center',
                     }}
-                    className="max-w-full max-h-full object-contain pointer-events-none transition-transform duration-75"
+                    className="w-full h-full object-contain pointer-events-none transition-transform duration-75"
                   />
                 </div>
               </div>
