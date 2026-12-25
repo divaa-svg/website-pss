@@ -142,6 +142,7 @@ export default function PortalApp() {
   const strukturLoadedRef = useRef(false);
   const bukuTamuLoadedRef = useRef(false);
   const mitraLoadedRef = useRef(false);
+  const skipNextHistoryBackRef = useRef(false);
 
   const muatBerita = useCallback(async () => {
     const withOrder = await supabase
@@ -266,6 +267,34 @@ export default function PortalApp() {
     setEditNamaKomentar('');
     setEditIsiKomentar('');
   }, [detailBeritaId]);
+
+  useEffect(() => {
+    if (detailBeritaId === null || typeof window === 'undefined') return;
+
+    skipNextHistoryBackRef.current = false;
+    window.history.pushState({ pssBeritaModal: true, beritaId: detailBeritaId }, '');
+
+    const handlePopState = () => {
+      skipNextHistoryBackRef.current = true;
+      setDetailBeritaId(null);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [detailBeritaId]);
+
+  const tutupModalBerita = useCallback(() => {
+    setDetailBeritaId(null);
+    if (
+      typeof window !== 'undefined' &&
+      !skipNextHistoryBackRef.current &&
+      window.history.state?.pssBeritaModal
+    ) {
+      window.history.back();
+    }
+  }, []);
 
   useEffect(() => {
     muatBerita();
@@ -497,28 +526,26 @@ export default function PortalApp() {
                 </p>
               </section>
 
-              <div className="p-4 sm:p-6 pb-0">
-                <div className="relative overflow-hidden h-64 sm:h-80 md:h-96 group">
-                  <img
-                    src="/assets/04.jpeg"
-                    alt="Penelusuran Gua Pacitan"
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent flex flex-col justify-end p-4 sm:p-8 text-white">
-                    <span className="text-yellow-400 text-3xl sm:text-4xl font-serif leading-none mb-1.5">
-                      “
-                    </span>
-                    <p className="text-xs sm:text-base italic text-slate-200 max-w-xl mb-2.5">
-                      Menelusuri lorong gelap di bawah tanah Gunungsewu Pacitan dengan semangat{' '}
-                      <strong className="text-white">
-                        petualangan, penelitian ilmiah, dan konservasi ekosistem karst.
-                      </strong>
-                    </p>
-                    <h2 className="text-xl sm:text-3xl font-extrabold font-heading leading-tight">
-                      Jelajahi &amp; Lestarikan <br />
-                      Gua-Gua di Bumi Pacitan!
-                    </h2>
-                  </div>
+              <div className="relative overflow-hidden h-64 sm:h-80 md:h-96 group">
+                <img
+                  src="/assets/04.jpeg"
+                  alt="Penelusuran Gua Pacitan"
+                  className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent flex flex-col justify-end p-4 sm:p-8 text-white">
+                  <span className="text-yellow-400 text-3xl sm:text-4xl font-serif leading-none mb-1.5">
+                    “
+                  </span>
+                  <p className="text-xs sm:text-base italic text-slate-200 max-w-xl mb-2.5">
+                    Menelusuri lorong gelap di bawah tanah Gunungsewu Pacitan dengan semangat{' '}
+                    <strong className="text-white">
+                      petualangan, penelitian ilmiah, dan konservasi ekosistem karst.
+                    </strong>
+                  </p>
+                  <h2 className="text-xl sm:text-3xl font-extrabold font-heading leading-tight">
+                    Jelajahi &amp; Lestarikan <br />
+                    Gua-Gua di Bumi Pacitan!
+                  </h2>
                 </div>
               </div>
 
@@ -865,7 +892,7 @@ export default function PortalApp() {
         </button>
       )}
 
-      <Modal isOpen={Boolean(beritaDetail)} onClose={() => setDetailBeritaId(null)} wide>
+      <Modal isOpen={Boolean(beritaDetail)} onClose={tutupModalBerita} wide>
         {beritaDetail && (
           <div className="space-y-6">
             <div>
