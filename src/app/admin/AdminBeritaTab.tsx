@@ -169,6 +169,10 @@ function makeExistingImageItems(urls: string[]): ExistingImageItem[] {
   }));
 }
 
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
 export default function AdminBeritaTab({
   onNotify,
   onConfirm,
@@ -190,7 +194,7 @@ export default function AdminBeritaTab({
   const [statusBerita, setStatusBerita] = useState('');
   const [submittingBerita, setSubmittingBerita] = useState(false);
 
-  // State editor gambar (mendukung file baru maupun gambar tersimpan langsung)
+  // State editor gambar
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
   const [editingExistingUrl, setEditingExistingUrl] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState<string>('');
@@ -407,8 +411,28 @@ export default function AdminBeritaTab({
       const rotatedW = isSwapped ? natH : natW;
       const rotatedH = isSwapped ? natW : natH;
 
-      const targetRatio = getAspectRatioValue(aspectRatio, rotatedW, rotatedH);
+      // Hitung ukuran kotak pratinjau & ukuran gambar dasar (base fit) di dalam kotak pratinjau
+      const boxRect = previewBoxRef.current?.getBoundingClientRect();
+      const boxW = Math.max(120, boxRect?.width || 400);
+      const boxH = Math.max(120, boxRect?.height || 260);
 
+      // Pada pratinjau, gambar di-fit ke kotak (object-contain) lalu diberi scale(zoom) + translate(pan.x, pan.y)
+      const baseScale = Math.min(boxW / rotatedW, boxH / rotatedH);
+      const baseDispW = rotatedW * baseScale;
+      const baseDispH = rotatedH * baseScale;
+
+      const zoomedDispW = baseDispW * zoom;
+      const zoomedDispH = baseDispH * zoom;
+
+      // Batas pergeseran agar sisi gambar tidak melewati tepi kotak pratinjau (saat zoom > 1)
+      const maxPanX = Math.max(0, (zoomedDispW - boxW) / 2);
+      const maxPanY = Math.max(0, (zoomedDispH - boxH) / 2);
+
+      const clampedPanX = clamp(pan.x, -maxPanX, maxPanX);
+      const clampedPanY = clamp(pan.y, -maxPanY, maxPanY);
+
+      // Ukuran area potong (crop) dalam piksel gambar terotasi
+      const targetRatio = getAspectRatioValue(aspectRatio, rotatedW, rotatedH);
       let cropW = rotatedW / zoom;
       let cropH = cropW / targetRatio;
 
@@ -417,24 +441,23 @@ export default function AdminBeritaTab({
         cropW = cropH * targetRatio;
       }
 
-      cropW = Math.max(40, Math.min(cropW, rotatedW));
-      cropH = Math.max(40, Math.min(cropH, rotatedH));
+      cropW = clamp(cropW, 20, rotatedW);
+      cropH = clamp(cropH, 20, rotatedH);
 
-      const boxW = previewBoxRef.current?.clientWidth || 400;
-      const boxH = previewBoxRef.current?.clientHeight || 260;
+      // Pergeseran titik pusat crop dari tengah gambar terotasi (berlawanan arah dengan geser gambar)
+      const ratioX = maxPanX > 0 ? clampedPanX / maxPanX : 0;
+      const ratioY = maxPanY > 0 ? clampedPanY / maxPanY : 0;
 
-      const maxPanX = Math.max(0, (rotatedW - cropW) / 2);
-      const maxPanY = Math.max(0, (rotatedH - cropH) / 2);
+      const maxSourceOffsetX = Math.max(0, (rotatedW - cropW) / 2);
+      const maxSourceOffsetY = Math.max(0, (rotatedH - cropH) / 2);
 
-      const normPanX = boxW > 0 ? pan.x / (boxW * 0.4) : 0;
-      const normPanY = boxH > 0 ? pan.y / (boxH * 0.4) : 0;
+      const centerX = rotatedW / 2 - ratioX * maxSourceOffsetX;
+      const centerY = rotatedH / 2 - ratioY * maxSourceOffsetY;
 
-      const centerX = rotatedW / 2 - normPanX * maxPanX;
-      const centerY = rotatedH / 2 - normPanY * maxPanY;
+      const sx = clamp(centerX - cropW / 2, 0, Math.max(0, rotatedW - cropW));
+      const sy = clamp(centerY - cropH / 2, 0, Math.max(0, rotatedH - cropH));
 
-      const sx = Math.max(0, Math.min(rotatedW - cropW, centerX - cropW / 2));
-      const sy = Math.max(0, Math.min(rotatedH - cropH, centerY - cropH / 2));
-
+      // Langkah 1: Gambar keseluruhan hasil rotasi + flip ke canvas sementara
       const fullCanvas = document.createElement('canvas');
       fullCanvas.width = rotatedW;
       fullCanvas.height = rotatedH;
@@ -448,6 +471,7 @@ export default function AdminBeritaTab({
       fullCtx.drawImage(img, -natW / 2, -natH / 2, natW, natH);
       fullCtx.restore();
 
+      // Langkah 2: Potong (crop) bagian yang dipilih ke canvas output
       const maxOutSide = 1920;
       const scaleOut = Math.min(1, maxOutSide / Math.max(cropW, cropH));
       const outW = Math.max(1, Math.round(cropW * scaleOut));
@@ -1081,15 +1105,32 @@ export default function AdminBeritaTab({
                 </div>
                 <input
                   type="range"
-                  min={0.6}
+                  min={1}
                   max={3}
                   step={0.05}
                   value={zoom}
-                  onChange={(e) => setZoom(Number(e.target.value))}
+                  onChange={(e) => {
+                    const nextZoom = Number(e.target.value);
+                    setZoom(nextZoom);
+                    const boxRect = previewBoxRef.current?.getBoundingClientRect();
+                    const boxW = Math.max(120, boxRect?.width || 400);
+                    const boxH = Math.max(120, boxRect?.height || 260);
+                    const natW = editorImgSize.w || 1200;
+                    const natH = editorImgSize.h || 800;
+                    const rotW = rotation % 180 !== 0 ? natH : natW;
+                    const rotH = rotation % 180 !== 0 ? natW : natH;
+                    const baseScale = Math.min(boxW / rotW, boxH / rotH);
+                    const maxX = Math.max(0, (rotW * baseScale * nextZoom - boxW) / 2);
+                    const maxY = Math.max(0, (rotH * baseScale * nextZoom - boxH) / 2);
+                    setPan((prev) => ({
+                      x: clamp(prev.x, -maxX, maxX),
+                      y: clamp(prev.y, -maxY, maxY),
+                    }));
+                  }}
                   className="w-full accent-yellow-400 cursor-pointer"
                 />
                 <p className="text-[10px] text-slate-400">
-                  Tip: Drag/geser langsung pada gambar di bawah untuk mengatur area potong (crop).
+                  Tip: Perbesar (zoom) lalu geser/drag gambar untuk memilih bagian yang ingin dipertahankan.
                 </p>
               </div>
 
@@ -1108,11 +1149,22 @@ export default function AdminBeritaTab({
                   }}
                   onPointerMove={(e) => {
                     if (!isDraggingPan || !dragStartRef.current) return;
+                    const boxRect = previewBoxRef.current?.getBoundingClientRect();
+                    const boxW = Math.max(120, boxRect?.width || 400);
+                    const boxH = Math.max(120, boxRect?.height || 260);
+                    const natW = editorImgSize.w || 1200;
+                    const natH = editorImgSize.h || 800;
+                    const rotW = rotation % 180 !== 0 ? natH : natW;
+                    const rotH = rotation % 180 !== 0 ? natW : natH;
+                    const baseScale = Math.min(boxW / rotW, boxH / rotH);
+                    const maxX = Math.max(0, (rotW * baseScale * zoom - boxW) / 2);
+                    const maxY = Math.max(0, (rotH * baseScale * zoom - boxH) / 2);
+
                     const dx = e.clientX - dragStartRef.current.x;
                     const dy = e.clientY - dragStartRef.current.y;
                     setPan({
-                      x: dragStartRef.current.panX + dx,
-                      y: dragStartRef.current.panY + dy,
+                      x: clamp(dragStartRef.current.panX + dx, -maxX, maxX),
+                      y: clamp(dragStartRef.current.panY + dy, -maxY, maxY),
                     });
                   }}
                   onPointerUp={() => {
