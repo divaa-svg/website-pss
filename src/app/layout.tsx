@@ -1,20 +1,34 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
-const siteUrl = 'https://pacitanspeleologysociety.vercel.app';
+const siteUrl = 'https://www.speleopacitan.my.id';
+const siteName = 'Pacitan Speleology Society (PSS)';
+const siteDescription =
+  'Organisasi penelusuran gua, pendataan, pemetaan, riset ilmiah, Vertical Rescue, dan konservasi kawasan karst di Kabupaten Pacitan, Jawa Timur.';
 
 const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: 'Pacitan Speleology Society (PSS)',
+  name: siteName,
   alternateName: ['PSS Pacitan', 'Pacitan Speleology Society'],
   url: siteUrl,
 };
 
 export const metadata: Metadata = {
-  title: 'Pacitan Speleology Society (PSS)',
-  description:
-    'Organisasi penelusuran gua, pendataan, pemetaan, riset ilmiah, Vertical Rescue, dan konservasi kawasan karst di Kabupaten Pacitan, Jawa Timur.',
+  metadataBase: new URL(siteUrl),
+  title: siteName,
+  description: siteDescription,
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    title: siteName,
+    description: siteDescription,
+    url: siteUrl,
+    siteName,
+    locale: 'id_ID',
+    type: 'website',
+  },
   icons: {
     icon: '/assets/logo-pss.png',
     shortcut: '/assets/logo-pss.png',
