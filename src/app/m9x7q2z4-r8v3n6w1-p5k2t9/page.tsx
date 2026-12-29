@@ -92,7 +92,7 @@ export default function AdminPage() {
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      const msg = 'Login gagal: ' + error.message;
+      const msg = 'Email atau kata sandi salah, atau terlalu banyak percobaan.';
       setAuthError(msg);
       showToast('error', msg);
     } else {
