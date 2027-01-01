@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { MitraItem } from '@/data/pssData';
 
 interface MitraViewProps {
@@ -9,6 +9,12 @@ interface MitraViewProps {
 }
 
 export default function MitraView({ items, loading }: MitraViewProps) {
+  const sortedItems = useMemo(() => {
+    return [...items].sort((a, b) =>
+      a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' })
+    );
+  }, [items]);
+
   return (
     <div className="fade-in bg-white p-4 sm:p-6 shadow-sm border border-slate-200">
       <div className="border-b border-slate-200 pb-3 mb-4">
@@ -26,15 +32,15 @@ export default function MitraView({ items, loading }: MitraViewProps) {
 
       {loading ? (
         <p className="text-xs text-slate-500 py-6 text-center">Memuat daftar jaringan...</p>
-      ) : items.length === 0 ? (
+      ) : sortedItems.length === 0 ? (
         <p className="text-xs text-slate-500 py-6 text-center">
           Belum ada data jaringan yang terdaftar.
         </p>
       ) : (
         <ol className="divide-y divide-slate-200 border border-slate-200 bg-slate-50/60 text-xs sm:text-sm text-slate-800">
-          {items.map((item, idx) => (
+          {sortedItems.map((item, idx) => (
             <li
-              key={idx}
+              key={`${item.nama}-${idx}`}
               className="flex items-baseline gap-3 px-3.5 py-2 hover:bg-slate-100/80 transition"
             >
               <span className="text-xs font-bold text-slate-400 w-5 shrink-0 tabular-nums">

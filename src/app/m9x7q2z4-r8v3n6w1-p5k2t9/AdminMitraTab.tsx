@@ -36,6 +36,12 @@ function parseDaftarNama(raw: string): string[] {
   return Array.from(new Set(parts));
 }
 
+function sortMitraByNama(list: MitraRow[]): MitraRow[] {
+  return [...list].sort((a, b) =>
+    a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' })
+  );
+}
+
 export default function AdminMitraTab({
   onNotify,
   onConfirm,
@@ -57,12 +63,12 @@ export default function AdminMitraTab({
     const { data, error } = await supabase
       .from('mitra')
       .select('*')
-      .order('id', { ascending: true });
+      .order('nama', { ascending: true });
 
     if (error) {
       onNotify('error', 'Gagal memuat data jaringan: ' + error.message);
     } else if (data) {
-      setItems(data as MitraRow[]);
+      setItems(sortMitraByNama(data as MitraRow[]));
     }
     setLoading(false);
   }, [onNotify]);
@@ -97,7 +103,7 @@ export default function AdminMitraTab({
         'success',
         `${rowsToInsert.length} nama jaringan berhasil ditambahkan.`
       );
-      loadData();
+      await loadData();
     }
     setSubmitting(false);
   };
@@ -127,7 +133,9 @@ export default function AdminMitraTab({
       onNotify('error', 'Gagal memperbarui nama jaringan: ' + error.message);
     } else {
       setItems((prev) =>
-        prev.map((row) => (row.id === item.id ? { ...row, nama: namaBersih } : row))
+        sortMitraByNama(
+          prev.map((row) => (row.id === item.id ? { ...row, nama: namaBersih } : row))
+        )
       );
       onNotify('success', 'Nama jaringan berhasil diperbarui.');
       batalEdit();
