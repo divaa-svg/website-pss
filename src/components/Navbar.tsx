@@ -119,13 +119,13 @@ export default function Navbar({
               <i className="fas fa-bars text-[10px] sm:text-xs"></i>
             </button>
 
-            <nav className="flex items-center justify-between sm:justify-start flex-1 sm:flex-none gap-x-1.5 sm:gap-x-5 overflow-x-auto font-heading tracking-tight sm:tracking-wider uppercase text-[8px] sm:text-xs py-0.5 min-w-0">
+            <nav className="flex items-center justify-between sm:justify-start flex-1 sm:flex-none gap-x-1.5 sm:gap-x-5 overflow-x-auto font-heading tracking-tight sm:tracking-wider text-[8px] sm:text-xs py-0.5 min-w-0">
               {navItems.map((item) => (
                 <button
                   type="button"
                   key={item.key}
                   onClick={() => onNavigate(item.key)}
-                  className={`nav-link hover:text-yellow-400 pb-0.5 whitespace-nowrap shrink-0 transition ${
+                  className={`nav-link uppercase hover:text-yellow-400 pb-0.5 whitespace-nowrap shrink-0 transition ${
                     activePage === item.key ? 'active' : ''
                   }`}
                 >
