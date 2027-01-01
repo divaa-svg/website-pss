@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import {
   BeritaItem,
@@ -33,29 +34,9 @@ const VALID_PAGES: PageType[] = [
   'srawung',
 ];
 
-function bacaPageDariUrl(): PageType {
-  if (typeof window === 'undefined') return 'dashboard';
-  const params = new URLSearchParams(window.location.search);
-  const rawPage = params.get('page') as PageType | null;
-  if (rawPage && VALID_PAGES.includes(rawPage)) {
-    return rawPage;
-  }
-  return 'dashboard';
-}
-
-function tulisPageKeUrl(target: PageType) {
-  if (typeof window === 'undefined') return;
-  const url = new URL(window.location.href);
-  if (target === 'dashboard') {
-    url.searchParams.delete('page');
-  } else {
-    url.searchParams.set('page', target);
-  }
-  window.history.replaceState(
-    { ...window.history.state, pssPage: target },
-    '',
-    url.toString()
-  );
+function parsePageParam(rawPage: string | null): PageType {
+  const clean = (rawPage || '').toLowerCase() as PageType;
+  return VALID_PAGES.includes(clean) ? clean : 'dashboard';
 }
 
 function bacaOwnKomentarMap(): Record<string, string[]> {
@@ -148,8 +129,11 @@ function formatIsiBerita(rawIsi: string): string {
     .join('');
 }
 
-export default function PortalApp() {
-  const [page, setPage] = useState<PageType>(() => bacaPageDariUrl());
+function PortalAppContent() {
+  const searchParams = useSearchParams();
+  const urlPage = parsePageParam(searchParams.get('page'));
+
+  const [page, setPage] = useState<PageType>(urlPage);
   const [isDark, setIsDark] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -179,6 +163,19 @@ export default function PortalApp() {
   const bukuTamuLoadedRef = useRef(false);
   const mitraLoadedRef = useRef(false);
   const skipNextHistoryBackRef = useRef(false);
+
+  useEffect(() => {
+    setPage(urlPage);
+  }, [urlPage]);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      setPage(parsePageParam(params.get('page')));
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
 
   const muatBerita = useCallback(async () => {
     const withOrder = await supabase
@@ -299,14 +296,6 @@ export default function PortalApp() {
   }, []);
 
   useEffect(() => {
-    const syncFromUrl = () => {
-      setPage(bacaPageDariUrl());
-    };
-    window.addEventListener('popstate', syncFromUrl);
-    return () => window.removeEventListener('popstate', syncFromUrl);
-  }, []);
-
-  useEffect(() => {
     setEditingKomentarIdx(null);
     setEditNamaKomentar('');
     setEditIsiKomentar('');
@@ -377,8 +366,22 @@ export default function PortalApp() {
 
   const navigateTo = (target: PageType) => {
     setPage(target);
-    tulisPageKeUrl(target);
     setIsDrawerOpen(false);
+
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (target === 'dashboard') {
+        url.searchParams.delete('page');
+      } else {
+        url.searchParams.set('page', target);
+      }
+      window.history.replaceState(
+        { ...window.history.state, pssPage: target },
+        '',
+        url.toString()
+      );
+    }
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1115,5 +1118,13 @@ export default function PortalApp() {
         </div>
       </Modal>
     </>
+  );
+}
+
+export default function PortalApp() {
+  return (
+    <Suspense fallback={null}>
+      <PortalAppContent />
+    </Suspense>
   );
 }
