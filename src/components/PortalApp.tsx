@@ -22,6 +22,42 @@ import SrawungView from './SrawungView';
 
 const STORAGE_KEY_KOMENTAR = 'pss_own_komentar_map';
 
+const VALID_PAGES: PageType[] = [
+  'dashboard',
+  'sejarah',
+  'struktur',
+  'dokumentasi',
+  'berita',
+  'bukutamu',
+  'mitra',
+  'srawung',
+];
+
+function bacaPageDariUrl(): PageType {
+  if (typeof window === 'undefined') return 'dashboard';
+  const params = new URLSearchParams(window.location.search);
+  const rawPage = params.get('page') as PageType | null;
+  if (rawPage && VALID_PAGES.includes(rawPage)) {
+    return rawPage;
+  }
+  return 'dashboard';
+}
+
+function tulisPageKeUrl(target: PageType) {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (target === 'dashboard') {
+    url.searchParams.delete('page');
+  } else {
+    url.searchParams.set('page', target);
+  }
+  window.history.replaceState(
+    { ...window.history.state, pssPage: target },
+    '',
+    url.toString()
+  );
+}
+
 function bacaOwnKomentarMap(): Record<string, string[]> {
   if (typeof window === 'undefined') return {};
   try {
@@ -113,7 +149,7 @@ function formatIsiBerita(rawIsi: string): string {
 }
 
 export default function PortalApp() {
-  const [page, setPage] = useState<PageType>('dashboard');
+  const [page, setPage] = useState<PageType>(() => bacaPageDariUrl());
   const [isDark, setIsDark] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -263,6 +299,14 @@ export default function PortalApp() {
   }, []);
 
   useEffect(() => {
+    const syncFromUrl = () => {
+      setPage(bacaPageDariUrl());
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
+  useEffect(() => {
     setEditingKomentarIdx(null);
     setEditNamaKomentar('');
     setEditIsiKomentar('');
@@ -333,6 +377,7 @@ export default function PortalApp() {
 
   const navigateTo = (target: PageType) => {
     setPage(target);
+    tulisPageKeUrl(target);
     setIsDrawerOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
