@@ -150,7 +150,7 @@ export default function KomunitasDrawer({
                   activePage === 'mitra' ? 'text-slate-800' : 'text-slate-400'
                 }`}
               >
-                Mapala, komunitas &amp; instansi
+                Mapala, organisasi &amp; instansi
               </div>
             </div>
           </button>
