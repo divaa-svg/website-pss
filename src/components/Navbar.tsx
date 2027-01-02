@@ -77,10 +77,8 @@ export default function Navbar({
   onOpenDrawer,
   bannerSlots,
 }: NavbarProps) {
-  const [slots, setSlots] = useState<BannerSlotConfig[]>(
-    bannerSlots && bannerSlots.length > 0
-      ? normalizeBannerSlots(bannerSlots)
-      : DEFAULT_BANNER_SLOTS
+  const [slots, setSlots] = useState<BannerSlotConfig[] | null>(
+    bannerSlots && bannerSlots.length > 0 ? normalizeBannerSlots(bannerSlots) : null
   );
 
   useEffect(() => {
@@ -99,8 +97,12 @@ export default function Navbar({
       .eq('id', 1)
       .maybeSingle()
       .then(({ data, error }) => {
-        if (!active || error || !data?.items) return;
-        setSlots(normalizeBannerSlots(data.items));
+        if (!active) return;
+        if (!error && data?.items) {
+          setSlots(normalizeBannerSlots(data.items));
+        } else {
+          setSlots(DEFAULT_BANNER_SLOTS);
+        }
       });
 
     return () => {
@@ -194,21 +196,23 @@ export default function Navbar({
 
           <div className="flex w-[42%] sm:w-[48%] lg:w-[50%] max-w-[34rem] h-14 sm:h-24 md:h-28 overflow-hidden relative rounded-xl shrink-0">
             <div className="grid grid-cols-4 gap-0.5 sm:gap-1.5 w-full h-full banner-slanted rounded-xl overflow-hidden p-0.5 bg-slate-950/60">
-              {slots.map((slot, idx) => (
+              {(slots || [0, 1, 2, 3]).map((slot, idx) => (
                 <div
                   key={idx}
                   className="w-full h-full overflow-hidden bg-slate-950 rounded-md relative"
                 >
-                  <img
-                    src={slot.url}
-                    alt={`Dokumentasi PSS ${idx + 1}`}
-                    style={{
-                      objectPosition: `${slot.posX}% ${slot.posY}%`,
-                      transform: `scale(${slot.scale})`,
-                      transformOrigin: `${slot.posX}% ${slot.posY}%`,
-                    }}
-                    className="w-full h-full object-cover transition-transform duration-200 will-change-transform"
-                  />
+                  {slots && (
+                    <img
+                      src={(slot as BannerSlotConfig).url}
+                      alt={`Dokumentasi PSS ${idx + 1}`}
+                      style={{
+                        objectPosition: `${(slot as BannerSlotConfig).posX}% ${(slot as BannerSlotConfig).posY}%`,
+                        transform: `scale(${(slot as BannerSlotConfig).scale})`,
+                        transformOrigin: `${(slot as BannerSlotConfig).posX}% ${(slot as BannerSlotConfig).posY}%`,
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                 </div>
               ))}
             </div>

@@ -94,10 +94,12 @@ export default function AdminBannerTab({ onNotify }: AdminBannerTabProps) {
       }
     }
 
+    const normalizedToSave = normalizeBannerSlots(nextSlots);
+
     const { error } = await supabase
       .from('pengaturan_banner')
       .upsert(
-        { id: 1, items: nextSlots, updated_at: new Date().toISOString() },
+        { id: 1, items: normalizedToSave, updated_at: new Date().toISOString() },
         { onConflict: 'id' }
       );
 
@@ -106,7 +108,7 @@ export default function AdminBannerTab({ onNotify }: AdminBannerTabProps) {
       setStatusBanner(msg);
       onNotify('error', msg);
     } else {
-      setBannerSlots(nextSlots);
+      setBannerSlots(normalizedToSave);
       setBannerFiles([null, null, null, null]);
       const msg = 'Pengaturan 4 kotak banner berhasil disimpan!';
       setStatusBanner(msg);
@@ -147,10 +149,13 @@ export default function AdminBannerTab({ onNotify }: AdminBannerTabProps) {
         <span className="text-[11px] font-bold uppercase text-slate-400 block">
           Pratinjau Kotak di Header
         </span>
-        <div className="w-full max-w-2xl h-24 sm:h-28 overflow-hidden rounded border border-slate-700 bg-slate-900">
-          <div className="grid grid-cols-4 gap-1 w-full h-full banner-slanted">
+        <div className="w-full max-w-[34rem] h-28 overflow-hidden relative rounded-xl border border-slate-700 bg-slate-900">
+          <div className="grid grid-cols-4 gap-1.5 w-full h-full banner-slanted rounded-xl overflow-hidden p-0.5 bg-slate-950/60">
             {bannerSlots.map((slot, idx) => (
-              <div key={idx} className="w-full h-full overflow-hidden bg-slate-950">
+              <div
+                key={idx}
+                className="w-full h-full overflow-hidden bg-slate-950 rounded-md relative"
+              >
                 <img
                   src={slot.url}
                   alt={`Preview Kotak ${idx + 1}`}
