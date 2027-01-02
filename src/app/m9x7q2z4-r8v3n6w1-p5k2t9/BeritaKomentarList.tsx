@@ -108,7 +108,7 @@ export default function BeritaKomentarList({
                   <div className="ml-3 pl-3 border-l-2 border-yellow-400 bg-slate-900/90 px-2.5 py-1.5 flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-[10px] font-bold uppercase tracking-wider text-yellow-400">
-                        Balasan Admin PSS
+                        Admin Aceng
                       </div>
                       <p className="text-xs text-slate-200 mt-0.5 break-words">{komen.balasan}</p>
                     </div>
@@ -132,7 +132,7 @@ export default function BeritaKomentarList({
                       value={draftBalasan}
                       onChange={(e) => setDraftBalasan(e.target.value)}
                       rows={2}
-                      placeholder="Tulis balasan admin untuk komentar ini..."
+                      placeholder="Tulis balasan untuk komentar ini..."
                       required
                       className="w-full bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white rounded-none"
                     />
