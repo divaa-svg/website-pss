@@ -13,9 +13,10 @@ import {
 } from '@/data/pssData';
 import Navbar, {
   BannerSlotConfig,
-  DEFAULT_BANNER_SLOTS,
   normalizeBannerSlots,
   PageType,
+  readBannerCache,
+  writeBannerCache,
 } from './Navbar';
 import Footer from './Footer';
 import Modal from './Modal';
@@ -105,7 +106,9 @@ function PortalAppContent() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
-  const [bannerSlots, setBannerSlots] = useState<BannerSlotConfig[]>(DEFAULT_BANNER_SLOTS);
+  const [bannerSlots, setBannerSlots] = useState<BannerSlotConfig[] | null>(() =>
+    readBannerCache()
+  );
   const [beritaList, setBeritaList] = useState<BeritaItem[]>(pssData.berita);
   const [galeriList, setGaleriList] = useState<DokumentasiItem[]>([]);
   const [loadingGaleri, setLoadingGaleri] = useState(false);
@@ -147,7 +150,9 @@ function PortalAppContent() {
       .maybeSingle();
 
     if (!error && data?.items) {
-      setBannerSlots(normalizeBannerSlots(data.items));
+      const normalized = normalizeBannerSlots(data.items);
+      setBannerSlots(normalized);
+      writeBannerCache(normalized);
     }
   }, []);
 

@@ -21,6 +21,8 @@ export interface BannerSlotConfig {
   posY: number;
 }
 
+export const BANNER_CACHE_KEY = 'pss_banner_slots_v1';
+
 export const DEFAULT_BANNER_SLOTS: BannerSlotConfig[] = [
   { url: '/assets/01.jpeg', scale: 1, posX: 50, posY: 20 },
   { url: '/assets/02.jpeg', scale: 1, posX: 50, posY: 20 },
@@ -60,13 +62,35 @@ export function normalizeBannerSlots(raw: unknown): BannerSlotConfig[] {
   });
 }
 
+export function readBannerCache(): BannerSlotConfig[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(BANNER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    return normalizeBannerSlots(parsed);
+  } catch {
+    return null;
+  }
+}
+
+export function writeBannerCache(slots: BannerSlotConfig[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BANNER_CACHE_KEY, JSON.stringify(slots));
+  } catch {
+    // abaikan jika localStorage penuh / diblokir
+  }
+}
+
 interface NavbarProps {
   activePage: PageType;
   onNavigate: (page: PageType) => void;
   isDark: boolean;
   onToggleTheme: () => void;
   onOpenDrawer: () => void;
-  bannerSlots?: BannerSlotConfig[];
+  bannerSlots?: BannerSlotConfig[] | null;
 }
 
 export default function Navbar({
@@ -77,13 +101,18 @@ export default function Navbar({
   onOpenDrawer,
   bannerSlots,
 }: NavbarProps) {
-  const [slots, setSlots] = useState<BannerSlotConfig[] | null>(
-    bannerSlots && bannerSlots.length > 0 ? normalizeBannerSlots(bannerSlots) : null
-  );
+  const [slots, setSlots] = useState<BannerSlotConfig[] | null>(() => {
+    if (bannerSlots && bannerSlots.length > 0) {
+      return normalizeBannerSlots(bannerSlots);
+    }
+    return readBannerCache();
+  });
 
   useEffect(() => {
     if (bannerSlots && bannerSlots.length > 0) {
-      setSlots(normalizeBannerSlots(bannerSlots));
+      const normalized = normalizeBannerSlots(bannerSlots);
+      setSlots(normalized);
+      writeBannerCache(normalized);
     }
   }, [bannerSlots]);
 
@@ -99,8 +128,10 @@ export default function Navbar({
       .then(({ data, error }) => {
         if (!active) return;
         if (!error && data?.items) {
-          setSlots(normalizeBannerSlots(data.items));
-        } else {
+          const normalized = normalizeBannerSlots(data.items);
+          setSlots(normalized);
+          writeBannerCache(normalized);
+        } else if (!readBannerCache()) {
           setSlots(DEFAULT_BANNER_SLOTS);
         }
       });
@@ -199,7 +230,9 @@ export default function Navbar({
               {(slots || [0, 1, 2, 3]).map((slot, idx) => (
                 <div
                   key={idx}
-                  className="w-full h-full overflow-hidden bg-slate-950 rounded-md relative"
+                  className={`w-full h-full overflow-hidden rounded-md relative ${
+                    slots ? 'bg-slate-950' : 'bg-slate-800/70 animate-pulse'
+                  }`}
                 >
                   {slots && (
                     <img
