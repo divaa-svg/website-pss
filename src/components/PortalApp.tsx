@@ -11,7 +11,12 @@ import {
   MitraItem,
   pssData,
 } from '@/data/pssData';
-import Navbar, { PageType } from './Navbar';
+import Navbar, {
+  BannerSlotConfig,
+  DEFAULT_BANNER_SLOTS,
+  normalizeBannerSlots,
+  PageType,
+} from './Navbar';
 import Footer from './Footer';
 import Modal from './Modal';
 import KomunitasDrawer from './KomunitasDrawer';
@@ -100,6 +105,7 @@ function PortalAppContent() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
+  const [bannerSlots, setBannerSlots] = useState<BannerSlotConfig[]>(DEFAULT_BANNER_SLOTS);
   const [beritaList, setBeritaList] = useState<BeritaItem[]>(pssData.berita);
   const [galeriList, setGaleriList] = useState<DokumentasiItem[]>([]);
   const [loadingGaleri, setLoadingGaleri] = useState(false);
@@ -131,6 +137,18 @@ function PortalAppContent() {
     };
     window.addEventListener('popstate', syncFromUrl);
     return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
+  const muatBannerSlots = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('pengaturan_banner')
+      .select('items')
+      .eq('id', 1)
+      .maybeSingle();
+
+    if (!error && data?.items) {
+      setBannerSlots(normalizeBannerSlots(data.items));
+    }
   }, []);
 
   const muatBerita = useCallback(async () => {
@@ -277,7 +295,8 @@ function PortalAppContent() {
 
   useEffect(() => {
     muatBerita();
-  }, [muatBerita]);
+    muatBannerSlots();
+  }, [muatBerita, muatBannerSlots]);
 
   useEffect(() => {
     if (page === 'struktur' && !strukturLoadedRef.current) {
@@ -365,6 +384,7 @@ function PortalAppContent() {
         isDark={isDark}
         onToggleTheme={() => setIsDark((p) => !p)}
         onOpenDrawer={() => setIsDrawerOpen(true)}
+        bannerSlots={bannerSlots}
       />
 
       <KomunitasDrawer

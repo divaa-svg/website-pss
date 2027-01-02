@@ -44,9 +44,18 @@ export function normalizeBannerSlots(raw: unknown): BannerSlotConfig[] {
     if (!item || typeof item !== 'object') return fallback;
     return {
       url: typeof item.url === 'string' && item.url.trim() ? item.url.trim() : fallback.url,
-      scale: typeof item.scale === 'number' && !Number.isNaN(item.scale) ? Math.min(3, Math.max(1, item.scale)) : fallback.scale,
-      posX: typeof item.posX === 'number' && !Number.isNaN(item.posX) ? Math.min(100, Math.max(0, item.posX)) : fallback.posX,
-      posY: typeof item.posY === 'number' && !Number.isNaN(item.posY) ? Math.min(100, Math.max(0, item.posY)) : fallback.posY,
+      scale:
+        typeof item.scale === 'number' && !Number.isNaN(item.scale)
+          ? Math.min(3, Math.max(1, item.scale))
+          : fallback.scale,
+      posX:
+        typeof item.posX === 'number' && !Number.isNaN(item.posX)
+          ? Math.min(100, Math.max(0, item.posX))
+          : fallback.posX,
+      posY:
+        typeof item.posY === 'number' && !Number.isNaN(item.posY)
+          ? Math.min(100, Math.max(0, item.posY))
+          : fallback.posY,
     };
   });
 }
@@ -68,7 +77,11 @@ export default function Navbar({
   onOpenDrawer,
   bannerSlots,
 }: NavbarProps) {
-  const [slots, setSlots] = useState<BannerSlotConfig[]>(bannerSlots || DEFAULT_BANNER_SLOTS);
+  const [slots, setSlots] = useState<BannerSlotConfig[]>(
+    bannerSlots && bannerSlots.length > 0
+      ? normalizeBannerSlots(bannerSlots)
+      : DEFAULT_BANNER_SLOTS
+  );
 
   useEffect(() => {
     if (bannerSlots && bannerSlots.length > 0) {
@@ -182,7 +195,10 @@ export default function Navbar({
           <div className="flex w-[42%] sm:w-[48%] lg:w-[50%] max-w-[34rem] h-14 sm:h-24 md:h-28 overflow-hidden relative rounded-xl shrink-0">
             <div className="grid grid-cols-4 gap-0.5 sm:gap-1.5 w-full h-full banner-slanted rounded-xl overflow-hidden p-0.5 bg-slate-950/60">
               {slots.map((slot, idx) => (
-                <div key={idx} className="w-full h-full overflow-hidden bg-slate-950 rounded-md">
+                <div
+                  key={idx}
+                  className="w-full h-full overflow-hidden bg-slate-950 rounded-md relative"
+                >
                   <img
                     src={slot.url}
                     alt={`Dokumentasi PSS ${idx + 1}`}
@@ -191,7 +207,7 @@ export default function Navbar({
                       transform: `scale(${slot.scale})`,
                       transformOrigin: `${slot.posX}% ${slot.posY}%`,
                     }}
-                    className="w-full h-full object-cover transition-transform duration-200"
+                    className="w-full h-full object-cover transition-transform duration-200 will-change-transform"
                   />
                 </div>
               ))}
