@@ -78,13 +78,19 @@ function parseGambarList(raw: unknown): string[] {
 function parseKomentarList(raw: unknown): Komentar[] {
   if (!raw) return [];
   if (Array.isArray(raw)) {
-    return raw.filter(
-      (item): item is Komentar =>
-        Boolean(item) &&
-        typeof item === 'object' &&
-        typeof (item as Komentar).nama === 'string' &&
-        typeof (item as Komentar).isi === 'string'
-    );
+    return raw
+      .filter(
+        (item): item is Komentar =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof (item as Komentar).nama === 'string' &&
+          typeof (item as Komentar).isi === 'string'
+      )
+      .map((item) => ({
+        nama: item.nama,
+        isi: item.isi,
+        balasan: typeof item.balasan === 'string' ? item.balasan : null,
+      }));
   }
   if (typeof raw === 'string') {
     try {

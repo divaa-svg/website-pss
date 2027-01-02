@@ -81,7 +81,7 @@ export default function BeritaDetailModal({
 
     const namaClean = namaPengirim.trim();
     const isiClean = isiKomentar.trim();
-    const komentarBaru: Komentar = { nama: namaClean, isi: isiClean };
+    const komentarBaru: Komentar = { nama: namaClean, isi: isiClean, balasan: null };
     const updatedKomentar = [...berita.komentar, komentarBaru];
 
     const keyBerita = String(berita.id);
@@ -122,7 +122,7 @@ export default function BeritaDetailModal({
     const namaBaru = editNamaKomentar.trim();
     const isiBaru = editIsiKomentar.trim();
     const updatedKomentar = berita.komentar.map((item, i) =>
-      i === idx ? { nama: namaBaru, isi: isiBaru } : item
+      i === idx ? { ...item, nama: namaBaru, isi: isiBaru } : item
     );
 
     if (lama) {
@@ -214,7 +214,7 @@ export default function BeritaDetailModal({
                 const isEditingComment = editingKomentarIdx === i;
 
                 return (
-                  <div key={i} className="bg-slate-50 border border-slate-200 p-3">
+                  <div key={i} className="bg-slate-50 border border-slate-200 p-3 space-y-2">
                     {isEditingComment ? (
                       <form onSubmit={(e) => simpanEditKomentar(e, i)} className="space-y-2">
                         <input
@@ -271,6 +271,16 @@ export default function BeritaDetailModal({
                           )}
                         </div>
                         <p className="text-xs text-slate-700 mt-0.5">{k.isi}</p>
+                        {k.balasan && k.balasan.trim() && (
+                          <div className="ml-3 pl-3 border-l-2 border-sky-600 bg-sky-50/90 px-3 py-2">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-sky-800">
+                              Balasan Admin PSS
+                            </div>
+                            <p className="text-xs text-slate-800 mt-0.5 whitespace-pre-line">
+                              {k.balasan}
+                            </p>
+                          </div>
+                        )}
                       </>
                     )}
                   </div>

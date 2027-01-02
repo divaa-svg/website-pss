@@ -562,6 +562,40 @@ export default function AdminBeritaTab({
     });
   };
 
+  const handleSimpanBalasanKomentar = async (
+    beritaItem: BeritaAdminRow,
+    komentarIdx: number,
+    balasan: string | null
+  ): Promise<boolean> => {
+    const daftarKomentarSaatIni = parseKomentarList(beritaItem.komentar);
+    if (!daftarKomentarSaatIni[komentarIdx]) return false;
+
+    const komentarTerbaru = daftarKomentarSaatIni.map((item, idx) =>
+      idx === komentarIdx ? { ...item, balasan } : item
+    );
+
+    const { error } = await supabase
+      .from('berita')
+      .update({ komentar: komentarTerbaru })
+      .eq('id', beritaItem.id);
+
+    if (error) {
+      onNotify('error', 'Gagal menyimpan balasan admin: ' + error.message);
+      return false;
+    }
+
+    setDaftarBerita((prev) =>
+      prev.map((row) =>
+        row.id === beritaItem.id ? { ...row, komentar: komentarTerbaru } : row
+      )
+    );
+    onNotify(
+      'success',
+      balasan ? 'Balasan admin berhasil disimpan.' : 'Balasan admin berhasil dihapus.'
+    );
+    return true;
+  };
+
   const handleSimpanBerita = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tanggalBeritaInput) {
@@ -1085,6 +1119,9 @@ export default function AdminBeritaTab({
                     beritaId={item.id}
                     komentarList={komentarList}
                     onHapusKomentar={(idx) => handleHapusKomentar(item, idx)}
+                    onSimpanBalasan={(idx, balasan) =>
+                      handleSimpanBalasanKomentar(item, idx, balasan)
+                    }
                   />
                 </div>
               );

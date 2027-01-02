@@ -1,6 +1,7 @@
 export interface BeritaKomentarRow {
   nama: string;
   isi: string;
+  balasan?: string | null;
 }
 
 export interface BeritaAdminRow {
@@ -118,13 +119,19 @@ export function parseKomentarList(
 ): BeritaKomentarRow[] {
   if (!raw) return [];
   if (Array.isArray(raw)) {
-    return raw.filter(
-      (item): item is BeritaKomentarRow =>
-        Boolean(item) &&
-        typeof item === 'object' &&
-        typeof item.nama === 'string' &&
-        typeof item.isi === 'string'
-    );
+    return raw
+      .filter(
+        (item): item is BeritaKomentarRow =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof item.nama === 'string' &&
+          typeof item.isi === 'string'
+      )
+      .map((item) => ({
+        nama: item.nama,
+        isi: item.isi,
+        balasan: typeof item.balasan === 'string' ? item.balasan : null,
+      }));
   }
   if (typeof raw === 'string') {
     const trimmed = raw.trim();

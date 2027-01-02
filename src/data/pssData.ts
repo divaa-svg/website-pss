@@ -1,6 +1,7 @@
 export interface Komentar {
   nama: string;
   isi: string;
+  balasan?: string | null;
 }
 
 export interface BeritaItem {
