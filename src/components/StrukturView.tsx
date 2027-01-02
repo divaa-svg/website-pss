@@ -14,6 +14,14 @@ interface StrukturViewProps {
 
 type PopoverPlacement = 'right' | 'left';
 
+type PosisiSlot =
+  | 'penasihat'
+  | 'ketua_umum'
+  | 'korlap'
+  | 'sekretaris'
+  | 'bendahara'
+  | 'dokumentasi_publikasi';
+
 function DefaultAvatarIcon() {
   return (
     <div
@@ -191,13 +199,18 @@ function OrgHorizontalCard({
   );
 }
 
-function cocokJabatan(person: PengurusWithIg, target: 'penasihat' | 'ketua_umum' | 'korlap' | 'sekretaris' | 'bendahara') {
+function cocokJabatan(person: PengurusWithIg, target: PosisiSlot) {
   const j = (person.jabatan || '').trim().toLowerCase();
   if (target === 'penasihat') return j === 'penasihat';
   if (target === 'ketua_umum') return j === 'ketua umum' || j === 'ketum';
   if (target === 'korlap') return j === 'koordinator lapangan' || j === 'korlap';
   if (target === 'sekretaris') return j === 'sekretaris' || j === 'sekertaris';
-  return j === 'bendahara';
+  if (target === 'bendahara') return j === 'bendahara';
+  return (
+    j === 'dokumentasi & publikasi' ||
+    j === 'dokumentasi dan publikasi' ||
+    j === 'dokpub'
+  );
 }
 
 export default function StrukturView({ pengurus }: StrukturViewProps) {
@@ -229,6 +242,7 @@ export default function StrukturView({ pengurus }: StrukturViewProps) {
   const korlap = listPengurus.find((p) => cocokJabatan(p, 'korlap'));
   const sekretaris = listPengurus.find((p) => cocokJabatan(p, 'sekretaris'));
   const bendahara = listPengurus.find((p) => cocokJabatan(p, 'bendahara'));
+  const dokpubList = listPengurus.filter((p) => cocokJabatan(p, 'dokumentasi_publikasi'));
 
   const anggotaList = listPengurus.filter(
     (p) =>
@@ -236,7 +250,8 @@ export default function StrukturView({ pengurus }: StrukturViewProps) {
       !cocokJabatan(p, 'ketua_umum') &&
       !cocokJabatan(p, 'korlap') &&
       !cocokJabatan(p, 'sekretaris') &&
-      !cocokJabatan(p, 'bendahara')
+      !cocokJabatan(p, 'bendahara') &&
+      !cocokJabatan(p, 'dokumentasi_publikasi')
   );
 
   return (
@@ -297,6 +312,27 @@ export default function StrukturView({ pengurus }: StrukturViewProps) {
             onToggle={handleToggle}
           />
         </div>
+
+        {dokpubList.length > 0 && (
+          <>
+            <div className="w-0.5 h-6 bg-slate-300" aria-hidden="true"></div>
+            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5 w-full">
+              {dokpubList.map((person, idx) => {
+                const id = `dokpub-${person.nia || idx}`;
+                return (
+                  <OrgHorizontalCard
+                    key={person.nia || `${person.nama}-${idx}`}
+                    person={person}
+                    cardId={id}
+                    isOpen={openCardId === id}
+                    defaultPlacement={idx % 2 === 1 ? 'left' : 'right'}
+                    onToggle={handleToggle}
+                  />
+                );
+              })}
+            </div>
+          </>
+        )}
 
         <div className="w-0.5 h-6 bg-slate-300" aria-hidden="true"></div>
 

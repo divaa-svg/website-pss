@@ -9,6 +9,7 @@ export type PosisiHierarki =
   | 'korlap'
   | 'sekretaris'
   | 'bendahara'
+  | 'dokumentasi_publikasi'
   | 'anggota';
 
 export interface StrukturOrganisasiRow {
@@ -39,8 +40,13 @@ const OPSI_POSISI: { value: PosisiHierarki; label: string; defaultJabatan: strin
     defaultJabatan: 'Bendahara',
   },
   {
+    value: 'dokumentasi_publikasi',
+    label: '5. Dokumentasi & Publikasi (Bawah Sekretaris & Bendahara)',
+    defaultJabatan: 'Dokumentasi & Publikasi',
+  },
+  {
     value: 'anggota',
-    label: '5. Anggota PSS (Di Bawah Sekat ANGGOTA PSS)',
+    label: '6. Anggota PSS (Di Bawah Sekat ANGGOTA PSS)',
     defaultJabatan: 'Anggota',
   },
 ];
@@ -52,6 +58,13 @@ function deteksiPosisiDariJabatan(jabatan: string): PosisiHierarki {
   if (j === 'koordinator lapangan' || j === 'korlap') return 'korlap';
   if (j === 'sekretaris' || j === 'sekertaris') return 'sekretaris';
   if (j === 'bendahara') return 'bendahara';
+  if (
+    j === 'dokumentasi & publikasi' ||
+    j === 'dokumentasi dan publikasi' ||
+    j === 'dokpub'
+  ) {
+    return 'dokumentasi_publikasi';
+  }
   return 'anggota';
 }
 
@@ -196,7 +209,8 @@ export default function AdminStrukturTab() {
             </h2>
             <p className="text-xs text-slate-500">
               Susunan bagan dikunci: Penasihat &rarr; Ketua Umum &rarr; Koordinator Lapangan
-              &rarr; Sekretaris (kiri) &amp; Bendahara (kanan) &rarr; sekat ANGGOTA PSS.
+              &rarr; Sekretaris (kiri) &amp; Bendahara (kanan) &rarr; Dokumentasi &amp; Publikasi
+              &rarr; sekat ANGGOTA PSS.
             </p>
           </div>
           {editingId !== null && (
@@ -351,7 +365,7 @@ export default function AdminStrukturTab() {
                 {items.map((row) => {
                   const posKey = deteksiPosisiDariJabatan(row.jabatan);
                   const posLabel =
-                    OPSI_POSISI.find((o) => o.value === posKey)?.label || '5. Anggota PSS';
+                    OPSI_POSISI.find((o) => o.value === posKey)?.label || '6. Anggota PSS';
 
                   return (
                     <tr key={row.id} className="border-b border-slate-100">
