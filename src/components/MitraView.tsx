@@ -22,19 +22,19 @@ export default function MitraView({ items, loading }: MitraViewProps) {
           Komunitas &amp; Kolaborasi
         </span>
         <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 mt-0.5 font-heading">
-          Jaringan PSS
+          Jejaring PSS
         </h2>
         <p className="text-xs text-slate-600 mt-1">
-          Daftar organisasi, mapala, dan instansi yang pernah menggandeng Pacitan Speleology
-          Society dalam kegiatan.
+          Mapala, organisasi &amp; instansi yang pernah menggandeng Pacitan Speleology Society
+          dalam kegiatan.
         </p>
       </div>
 
       {loading ? (
-        <p className="text-xs text-slate-500 py-6 text-center">Memuat daftar jaringan...</p>
+        <p className="text-xs text-slate-500 py-6 text-center">Memuat daftar jejaring...</p>
       ) : sortedItems.length === 0 ? (
         <p className="text-xs text-slate-500 py-6 text-center">
-          Belum ada data jaringan yang terdaftar.
+          Belum ada data jejaring yang terdaftar.
         </p>
       ) : (
         <ol className="divide-y divide-slate-200 border border-slate-200 bg-slate-50/60 text-xs sm:text-sm text-slate-800">

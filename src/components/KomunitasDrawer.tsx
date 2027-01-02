@@ -143,14 +143,14 @@ export default function KomunitasDrawer({
             <i className="fas fa-handshake w-5 text-center"></i>
             <div>
               <div className="text-xs font-heading uppercase tracking-wider">
-                Mitra &amp; Mapala
+                Jejaring PSS
               </div>
               <div
                 className={`text-[10px] ${
                   activePage === 'mitra' ? 'text-slate-800' : 'text-slate-400'
                 }`}
               >
-                Organisasi yang pernah kerja sama
+                Mapala, organisasi &amp; instansi yang pernah menggandeng PSS
               </div>
             </div>
           </button>
