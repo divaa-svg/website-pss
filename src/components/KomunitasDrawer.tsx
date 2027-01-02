@@ -150,7 +150,7 @@ export default function KomunitasDrawer({
                   activePage === 'mitra' ? 'text-slate-800' : 'text-slate-400'
                 }`}
               >
-                Mapala, organisasi &amp; instansi yang pernah menggandeng PSS
+                Mapala, komunitas &amp; instansi
               </div>
             </div>
           </button>

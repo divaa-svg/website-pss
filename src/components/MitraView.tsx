@@ -25,7 +25,7 @@ export default function MitraView({ items, loading }: MitraViewProps) {
           Jejaring PSS
         </h2>
         <p className="text-xs text-slate-600 mt-1">
-          Mapala, organisasi &amp; instansi yang pernah menggandeng Pacitan Speleology Society
+          Mapala, komunitas &amp; instansi yang pernah menggandeng Pacitan Speleology Society
           dalam kegiatan.
         </p>
       </div>
